@@ -170,7 +170,9 @@ CREATE TABLE maintenance (
     recurrence_type recurrence_type DEFAULT 'None',
     recurrence_interval INTEGER DEFAULT 1,
     recurrence_end_date DATE,
-    original_task_id UUID -- Self-reference for exceptions in a series if needed
+    recurrence_end_date DATE,
+    original_task_id UUID, -- Self-reference for exceptions in a series if needed
+    is_deleted BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE notifications (
@@ -178,6 +180,7 @@ CREATE TABLE notifications (
     title VARCHAR(255) NOT NULL,
     message TEXT,
     type notification_type DEFAULT 'info',
+    specialist_id UUID REFERENCES specialists(id),
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     link VARCHAR(255)
@@ -218,7 +221,9 @@ CREATE TABLE instructions (
     author_id UUID REFERENCES specialists(id),
     status_id UUID REFERENCES instruction_statuses(id),
     instruction_version VARCHAR(20),
-    instruction_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    instruction_version VARCHAR(20),
+    instruction_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE instruction_screenshots (

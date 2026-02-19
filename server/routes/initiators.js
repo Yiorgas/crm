@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
+const { initiatorSchema, validate } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -63,7 +64,7 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), async (req, res) => {
+router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(initiatorSchema), async (req, res) => {
     const {
         initiator_name, initiator_email, initiator_phone,
         initiator_department, initiator_position, initiator_city, initiator_location
@@ -91,7 +92,7 @@ router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLE
     }
 });
 
-router.put('/:id', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), async (req, res) => {
+router.put('/:id', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(initiatorSchema), async (req, res) => {
     const { id } = req.params;
     const {
         initiator_name, initiator_email, initiator_phone,

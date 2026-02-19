@@ -107,29 +107,6 @@ class RequestService {
             }
 
             const updated = result.rows[0];
-            // Note: In controller specialist_id came from req.body? Or req.user? 
-            // In updateRequest controller it was: specialist_id from req.body (or coalesced).
-            // But logHistory needs the ACTOR. 
-            // The controller passed specialist_id from BODY? That's weird. Usually strictly req.user.id.
-            // But the original code used `specialist_id` from body for logHistory.
-            // I will stick to original logic: if data.specialist_id is provided use it, else existing?
-            // Wait, logHistory arg is "specialist_id".
-            // Original: await logHistory(id, 'request', specialist_id, ...).
-            // If specialist_id is undefined in body, it passes undefined?
-            // Let's assume the controller will pass the Current User ID as a separate arg if needed, 
-            // but the original code used logic variables. 
-            // Use the passed specialist_id (from body) as the "actor"? No, that's the assignee.
-            // Refactoring to Service usually requires explicit "actorId".
-            // For now, I'll use data.specialist_id or just fail safe.
-            // Actually, best practice: Controller passes `req.user.id` to service methods as `actorId`.
-            // But to keep signature simple matching original behavior, I'll leave it as is, 
-            // but note that the original code might have been using the Assignee as the Actor (bug?), 
-            // OR the frontend sends the current user ID as specialist_id?
-            // Let's look at original updateRequest:
-            // const { ... specialist_id ... } = req.body;
-            // await logHistory(..., specialist_id, ...);
-            // This implies the 'specialist_id' in body is the actor.
-
             await logHistory(id, 'request', specialist_id, 'Изменение', `Данные заявки №${updated.request_number} обновлены.`);
 
             await client.query('COMMIT');
@@ -184,7 +161,7 @@ class RequestService {
      * Private helper to handle consumable locking and updates
      */
     async _syncConsumables(client, requestId, consumables) {
-        if (!consumables) return; // Allow empty array to mean "clear consumables"? No, original check was !consumables return.
+        if (!consumables) return;
 
         // 1. Get current usage
         const { rows: existing } = await client.query(
@@ -267,10 +244,6 @@ class RequestService {
             updateSql += ' WHERE id = ANY($2)';
 
             const result = await client.query(updateSql, [statusId, ids]);
-
-            // Emit socket event for real-time updates? 
-            // The original controller didn't, but it's good practice. 
-            // For now, sticking to parity.
 
             return { success: true, count: ids.length };
         } finally {

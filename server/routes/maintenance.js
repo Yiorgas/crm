@@ -1,6 +1,7 @@
 const express = require('express');
 const { query } = require('../config/db');
 const { authenticateToken } = require('../middleware/auth');
+const { maintenanceSchema, validate } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get('/', async (req, res) => {
 
     const offset = (page - 1) * pageSize;
     const params = [];
-    let whereClauses = [];
+    let whereClauses = ['m.is_deleted = false'];
 
     if (status && status !== 'Все') {
         params.push(status);
@@ -97,7 +98,7 @@ router.get('/:id', async (req, res) => {
       LEFT JOIN equipment e ON m.equipment_id = e.id
       LEFT JOIN specialists s ON m.specialist_id = s.id
       LEFT JOIN maintenance_categories mc ON m.category_id = mc.id
-      WHERE m.id = $1
+      WHERE m.id = $1 AND m.is_deleted = false
     `, [id]);
         if (rows.length === 0) return res.status(404).json({ error: 'Task not found' });
         res.json(rows[0]);
@@ -106,7 +107,7 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate(maintenanceSchema), async (req, res) => {
     const {
         title, description, equipment_id, specialist_id,
         category_id, status, scheduled_date, completion_date,
@@ -128,7 +129,7 @@ router.post('/', async (req, res) => {
     }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', validate(maintenanceSchema), async (req, res) => {
     const { id } = req.params;
     const {
         title, description, equipment_id, specialist_id,
@@ -155,7 +156,7 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        await query('DELETE FROM maintenance WHERE id = $1', [id]);
+        await query('UPDATE maintenance SET is_deleted = true WHERE id = $1', [id]);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

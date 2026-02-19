@@ -52,16 +52,17 @@ try {
   const root = createRoot(rootElement);
 
   root.render(
-    // React.StrictMode has been removed in previous steps to troubleshoot.
-    <HashRouter>
-      <AuthProvider>
-        <SocketProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </SocketProvider>
-      </AuthProvider>
-    </HashRouter>
+    <React.StrictMode>
+      <HashRouter>
+        <AuthProvider>
+          <SocketProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </SocketProvider>
+        </AuthProvider>
+      </HashRouter>
+    </React.StrictMode>
   );
 } catch (error) {
   console.error('Error during React root creation or initial render:', error);

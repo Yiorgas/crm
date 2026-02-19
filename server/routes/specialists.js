@@ -6,6 +6,7 @@ const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { ROLES } = require('../config/constants');
+const { specialistSchema, validate } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.get('/', authenticateToken, async (req, res) => {
     }
 });
 
-router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
+router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN), validate(specialistSchema), async (req, res) => {
     const {
         specialist_name, specialist_email, specialist_login,
         specialist_phone, specialist_password_hash, specialist_role, specialist_status,
@@ -62,10 +63,6 @@ router.put('/:id', authenticateToken, async (req, res) => {
             const { rows } = await query('SELECT specialist_avatar_url FROM specialists WHERE id = $1', [id]);
             if (rows.length > 0 && rows[0].specialist_avatar_url && rows[0].specialist_avatar_url !== specialist_avatar_url) {
                 const oldFile = rows[0].specialist_avatar_url.split('/').pop();
-                // Assuming uploads are served from root/uploads. 
-                // We need to resolve path relative to where this script runs or absolute path.
-                // server.js was in root, so __dirname was root.
-                // Now this file is in server/routes.
                 const oldPath = path.resolve(__dirname, '../../uploads', oldFile);
                 fs.unlink(oldPath, (err) => { if (err) console.log('Old avatar not deleted or not found'); });
             }

@@ -225,23 +225,11 @@ const getConsumablesSummary = async (req, res) => {
     if (startDate && endDate) {
         params = [startDate, endDate];
         // Consumables don't have a 'created_at', we use last_update or nothing
-        // Assuming we want current snapshot, date filter might be irrelevant or we filter by update time
         where += ` AND consumable_last_update_at BETWEEN $1 AND $2`;
     }
 
     let selectGroup = 'cs.name';
-    let join = 'LEFT JOIN consumable_statuses cs ON c.consumable_status = cs.name'; // Enum or Join? 
-    // In DB schema, consumable_status is likely text (enum) or ID. 
-    // Let's check types/index.ts -> ConsumableStatus is enum 'В наличии' etc.
-    // In DB it might be text.
-    // Wait, let's assume it matches. 
-    // Actually, looking at reports.api.ts earlier: item.consumable_status === filters.status.
-
-    // BUT! We need to be careful. The query implies joins.
-    // If consumable_status is just a string in 'consumables' table, we group by it directly.
-    // If it is an ID, we join.
-    // Let's assume it is a string based on typings enum, BUT earlier audit said "tables: ...".
-    // Let's check imports/migrations if we can... or just use the field directly if it's string.
+    let join = 'LEFT JOIN consumable_statuses cs ON c.consumable_status = cs.name';
 
     if (groupBy === 'status') {
         selectGroup = 'c.consumable_status';

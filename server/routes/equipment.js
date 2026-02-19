@@ -26,9 +26,6 @@ router.get('/', authenticateToken, async (req, res) => {
 });
 
 router.post('/', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(equipmentSchema), async (req, res) => {
-    // Note: created_by_id passed in body by frontend logic? Or should use req.user.id?
-    // Original used passed created_by_id. We'll stick to body to minimize frontend changes, but usually req.user.id is improved security.
-    // However, EquipmentPage sends created_by_id = specialist.id. So it matches.
     try {
         const newAsset = await equipmentService.createEquipment(req.body, req.body.created_by_id);
         res.status(201).json(newAsset);

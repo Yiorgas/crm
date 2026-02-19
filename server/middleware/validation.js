@@ -24,7 +24,7 @@ const equipmentSchema = z.object({
     location_id: z.string().uuid(),
     responsible_id: z.string().uuid().nullable().optional(),
     created_by_id: z.string().uuid().optional(),
-    specialist_id: z.string().uuid().optional() // For logging
+    specialist_id: z.string().uuid().optional()
 });
 
 const consumableSchema = z.object({
@@ -35,7 +35,48 @@ const consumableSchema = z.object({
     consumable_status: z.string().optional(),
     type_id: z.string().uuid(),
     location_id: z.string().uuid(),
-    specialist_id: z.string().uuid().optional() // For logging
+    specialist_id: z.string().uuid().optional()
+});
+
+const maintenanceSchema = z.object({
+    title: z.string().min(2).max(255),
+    description: z.string().optional(),
+    equipment_id: z.string().uuid().nullable().optional(),
+    specialist_id: z.string().uuid().nullable().optional(),
+    status: z.string().optional(),
+    priority: z.string().optional(),
+    scheduled_date: z.string().optional(),
+    completed_date: z.string().nullable().optional()
+});
+
+const instructionSchema = z.object({
+    instruction_title: z.string().min(2).max(255),
+    instruction_content: z.string().optional(),
+    category_id: z.string().uuid().nullable().optional(),
+    author_id: z.string().uuid().nullable().optional(),
+    status_id: z.string().uuid().nullable().optional(),
+    instruction_version: z.string().optional(),
+    screenshots: z.array(z.string()).optional()
+});
+
+const initiatorSchema = z.object({
+    initiator_name: z.string().min(2).max(100),
+    initiator_email: z.string().email().optional().or(z.literal('')),
+    initiator_phone: z.string().max(50).optional(),
+    initiator_department: z.string().max(100).optional(),
+    initiator_position: z.string().max(100).optional(),
+    initiator_city: z.string().max(100).optional(),
+    initiator_location: z.string().max(100).optional()
+});
+
+const specialistSchema = z.object({
+    specialist_name: z.string().min(2).max(100),
+    specialist_login: z.string().min(2).max(50),
+    specialist_email: z.string().email().optional().or(z.literal('')),
+    specialist_phone: z.string().max(50).optional(),
+    specialist_position: z.string().max(100).optional(),
+    specialist_role: z.enum(['Администратор', 'Менеджер', 'Специалист']).optional(),
+    password: z.string().min(4).optional()
 });
 
 const validate = (schema) => (req, res, next) => {
@@ -51,5 +92,9 @@ module.exports = {
     requestSchema,
     equipmentSchema,
     consumableSchema,
+    maintenanceSchema,
+    instructionSchema,
+    initiatorSchema,
+    specialistSchema,
     validate
 };

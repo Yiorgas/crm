@@ -4,6 +4,7 @@ const path = require('path');
 const { pool, query } = require('../config/db');
 const upload = require('../middleware/upload');
 const { authenticateToken } = require('../middleware/auth');
+const { instructionSchema, validate } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
 
     const offset = (page - 1) * pageSize;
     const params = [];
-    let whereClauses = [];
+    let whereClauses = ['i.is_deleted = false'];
 
     if (searchTerm) {
         params.push(`%${searchTerm}%`);
@@ -82,7 +83,7 @@ router.get('/:id/screenshots', async (req, res) => {
     }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate(instructionSchema), async (req, res) => {
     const {
         instruction_title, instruction_content, category_id,
         author_id, status_id, instruction_version, screenshots
@@ -122,7 +123,7 @@ router.post('/', async (req, res) => {
     }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', validate(instructionSchema), async (req, res) => {
     const { id } = req.params;
     const {
         instruction_title, instruction_content, category_id,
@@ -172,20 +173,7 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        // 1. Get screenshot paths
-        const { rows } = await query('SELECT screenshot_url FROM instruction_screenshots WHERE instruction_id = $1', [id]);
-
-        // 2. Delete files from filesystem
-        rows.forEach(row => {
-            const fileName = row.screenshot_url.split('/').pop();
-            const filePath = path.resolve(__dirname, '../../uploads', fileName);
-            fs.unlink(filePath, (err) => {
-                if (err) console.error(`Failed to delete screenshot: ${filePath}`, err);
-            });
-        });
-
-        // 3. Delete from DB
-        await query('DELETE FROM instructions WHERE id = $1', [id]);
+        await query('UPDATE instructions SET is_deleted = true WHERE id = $1', [id]);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

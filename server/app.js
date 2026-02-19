@@ -2,28 +2,14 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { initSettings } = require('./config/db');
-require('./utils/logger'); // Initialize logger (overrides console)
+const corsOptions = require('./config/cors');
+const { setupConsoleOverride } = require('./utils/logger');
+setupConsoleOverride();
 
 const app = express();
 
 // Middleware
-app.use(cors({
-    origin: (origin, callback) => {
-        const allowedOrigins = [process.env.CLIENT_URL || 'http://localhost:3000'];
-        // Allow requests with no origin (like mobile apps or curl requests)
-        if (!origin) return callback(null, true);
-
-        // Check if origin matches allowed list or is a local network IP on port 3000
-        if (allowedOrigins.indexOf(origin) !== -1 || /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:3000$/.test(origin)) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    credentials: true,
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
+app.use(cors(corsOptions));
 const cookieParser = require('cookie-parser');
 app.use(express.json());
 app.use(cookieParser());
