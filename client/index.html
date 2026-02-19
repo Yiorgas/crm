@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VolmaxGroup HelpDesk CRM</title>
+  <style>
+    :root {
+      /* HSL format for easier opacity modifiers in Tailwind */
+      --color-accent: 207 99% 41%;
+      /* Default: Volmax Teal */
+      --color-accent-hover: 207 99% 38%;
+    }
+
+    /* react-colorful specific styles */
+    .react-colorful {
+      width: 100%;
+      height: 200px;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+    }
+
+    .dark .react-colorful {
+      border-color: #334155;
+      /* slate-700 */
+    }
+
+    .react-colorful__saturation-pointer,
+    .react-colorful__hue-pointer,
+    .react-colorful__alpha-pointer {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Custom Scrollbar Styles */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      /* slate-300 */
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+      /* slate-400 */
+    }
+
+    /* Dark mode scrollbar overrides */
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+      /* slate-600 */
+    }
+
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+      /* slate-500 */
+    }
+  </style>
+  <script>
+    // Anti-FOUC (Flash of Unstyled Content) script
+    // 1. Set Dark/Light Theme
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+    // 2. Set Accent Color
+    try {
+      const hslMain = localStorage.getItem('accentColorHslMain') || '207 99% 41%'; // Default Teal HSL
+      const hslHover = localStorage.getItem('accentColorHslHover') || '207 99% 38%'; // Default Teal Hover HSL
+      document.documentElement.style.setProperty('--color-accent', hslMain);
+      document.documentElement.style.setProperty('--color-accent-hover', hslHover);
+    } catch (e) { /* Fallback to CSS default if something goes wrong */ }
+  </script>
+
+  <style>
+    /* Custom keyframes and class to ensure spin animation is always available */
+    @keyframes spin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .animate-spin {
+      animation: spin 1s linear infinite;
+    }
+
+    /* Toast Notification Animations */
+    @keyframes fadeInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .animate-fade-in-right {
+      animation: fadeInRight 0.3s ease-out forwards;
+    }
+
+    /* Modal Animations */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        opacity: 1;
+      }
+
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes scaleOut {
+      from {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      to {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    .animate-fade-out {
+      animation: fadeOut 0.2s ease-out forwards;
+    }
+
+    .animate-scale-in {
+      animation: scaleIn 0.2s ease-out forwards;
+    }
+
+    .animate-scale-out {
+      animation: scaleOut 0.2s ease-out forwards;
+    }
+
+    /* Skeleton Loader Animation */
+    @keyframes pulse {
+      50% {
+        opacity: .5;
+      }
+    }
+
+    .animate-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Custom styles for react-datepicker INPUT COMPONENT */
+    .react-datepicker-wrapper {
+      display: block;
+    }
+
+    /* --- NEW FLUENT UI STYLES FOR THE CALENDAR POPOVER --- */
+
+    .react-datepicker {
+      font-family: 'Inter', sans-serif;
+      background-color: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+      padding: 4px;
+      /* Further reduced padding */
+      display: inline-block;
+    }
+
+    .dark .react-datepicker {
+      background-color: #1E293B;
+      /* slate-800 */
+      border: 1px solid #334155;
+      /* slate-700 */
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .react-datepicker__header {
+      text-align: center;
+      background-color: white;
+      border-bottom: none;
+      /* No separator line */
+      padding-top: 8px;
+      position: relative;
+    }
+
+    .dark .react-datepicker__header {
+      background-color: #1E293B;
+      /* slate-800 */
+    }
+
+    .react-datepicker__current-month {
+      display: none;
+    }
+
+    /* This is for the month/year selection dropdown view */
+    .react-datepicker__month-dropdown,
+    .react-datepicker__year-dropdown {
+      background-color: white;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+      max-height: 200px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: hsl(var(--color-accent)) #f0f0f0;
+    }
+
+    .dark .react-datepicker__month-dropdown,
+    .dark .react-datepicker__year-dropdown {
+      background-color: #334155;
+      /* slate-700 */
+      border-color: #475569;
+      /* slate-600 */
+    }
+
+    .react-datepicker__month-dropdown::-webkit-scrollbar,
+    .react-datepicker__year-dropdown::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .react-datepicker__month-dropdown::-webkit-scrollbar-track,
+    .react-datepicker__year-dropdown::-webkit-scrollbar-track {
+      background: #f0f0f0;
+    }
+
+    .dark .react-datepicker__month-dropdown::-webkit-scrollbar-track,
+    .dark .react-datepicker__year-dropdown::-webkit-scrollbar-track {
+      background: #1E293B;
+      /* slate-800 */
+    }
+
+    .react-datepicker__month-dropdown::-webkit-scrollbar-thumb,
+    .react-datepicker__year-dropdown::-webkit-scrollbar-thumb {
+      background-color: hsl(var(--color-accent));
+      border-radius: 6px;
+    }
+
+    .react-datepicker__month-option:hover,
+    .react-datepicker__year-option:hover {
+      background-color: #f0f0f0;
+    }
+
+    .dark .react-datepicker__month-option,
+    .dark .react-datepicker__year-option {
+      color: #E2E8F0;
+      /* slate-200 */
+    }
+
+    .dark .react-datepicker__month-option:hover,
+    .dark .react-datepicker__year-option:hover {
+      background-color: #475569;
+      /* slate-600 */
+    }
+
+    .react-datepicker__month-option--selected_month,
+    .react-datepicker__year-option--selected_year {
+      background-color: hsl(var(--color-accent));
+      color: white;
+    }
+
+    .dark .react-datepicker__month-option--selected_month,
+    .dark .react-datepicker__year-option--selected_year {
+      color: white;
+    }
+
+
+    /* Styling for the select elements in the header */
+    .react-datepicker__month-select,
+    .react-datepicker__year-select {
+      padding: 4px;
+      margin: 0 4px;
+      border-radius: 6px;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #1E293B;
+      background-color: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+
+    .dark .react-datepicker__month-select,
+    .dark .react-datepicker__year-select {
+      color: #E2E8F0;
+      /* slate-200 */
+    }
+
+    .react-datepicker__month-select:hover,
+    .react-datepicker__year-select:hover {
+      background-color: #f0f0f0;
+      border-color: #e0e0e0;
+    }
+
+    .dark .react-datepicker__month-select:hover,
+    .dark .react-datepicker__year-select:hover {
+      background-color: #334155;
+      /* slate-700 */
+      border-color: #475569;
+      /* slate-600 */
+    }
+
+    .react-datepicker__month-select:focus,
+    .react-datepicker__year-select:focus {
+      outline: none;
+      border-color: hsl(var(--color-accent));
+    }
+
+
+    .react-datepicker__day-names,
+    .react-datepicker__week {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .react-datepicker__day-name,
+    .react-datepicker__day,
+    .react-datepicker__time-name {
+      color: #1E293B;
+      display: inline-block;
+      width: 28px;
+      /* Further reduced from 32px */
+      height: 28px;
+      /* Further reduced from 32px */
+      line-height: 28px;
+      /* Further reduced from 32px */
+      text-align: center;
+      margin: 0px;
+      /* Further reduced from 1px for max compactness */
+      border-radius: 50%;
+      transition: all 0.2s ease-in-out;
+    }
+
+    .dark .react-datepicker__day-name,
+    .dark .react-datepicker__day,
+    .dark .react-datepicker__time-name {
+      color: #E2E8F0;
+      /* slate-200 */
+    }
+
+
+    .react-datepicker__day-name {
+      color: #64748B;
+      /* text-secondary */
+      font-weight: 400;
+    }
+
+    .dark .react-datepicker__day-name {
+      color: #94A3B8;
+      /* slate-400 */
+    }
+
+    .react-datepicker__day {
+      cursor: pointer;
+    }
+
+    .react-datepicker__day:hover {
+      background-color: #f0f0f0;
+      /* Light gray background on hover */
+    }
+
+    .dark .react-datepicker__day:hover {
+      background-color: #334155;
+      /* slate-700 */
+    }
+
+    .react-datepicker__day--today {
+      font-weight: 600;
+      border: 1px solid hsl(var(--color-accent));
+      /* teal-custom */
+      /* Remove background so border is visible on non-selected today */
+      background-color: transparent;
+    }
+
+    /* If today is also selected, the selected style should win */
+    .react-datepicker__day--selected.react-datepicker__day--today {
+      border-color: transparent;
+    }
+
+
+    .react-datepicker__day--selected,
+    .react-datepicker__day--in-selecting-range,
+    .react-datepicker__day--in-range {
+      background-color: hsl(var(--color-accent));
+      /* teal-custom */
+      color: white;
+    }
+
+    .react-datepicker__day--selected:hover,
+    .react-datepicker__day--in-selecting-range:hover,
+    .react-datepicker__day--in-range:hover {
+      background-color: hsl(var(--color-accent-hover));
+      /* teal-hover */
+    }
+
+
+    .react-datepicker__day--keyboard-selected {
+      background-color: hsl(var(--color-accent));
+      /* teal-custom */
+      color: white;
+    }
+
+    .react-datepicker__day--keyboard-selected:hover {
+      background-color: hsl(var(--color-accent-hover));
+    }
+
+    .react-datepicker__day--disabled,
+    .react-datepicker__day--outside-month {
+      cursor: default;
+      color: #adb5bd;
+      /* Lighter gray for disabled/outside dates */
+      pointer-events: none;
+      background-color: transparent;
+    }
+
+    .dark .react-datepicker__day--disabled,
+    .dark .react-datepicker__day--outside-month {
+      color: #475569;
+      /* slate-600 */
+    }
+
+    .react-datepicker__day--disabled:hover,
+    .react-datepicker__day--outside-month:hover {
+      background-color: transparent;
+    }
+
+    .dark .react-datepicker__day--disabled:hover,
+    .dark .react-datepicker__day--outside-month:hover {
+      background-color: transparent;
+    }
+
+    .react-datepicker__navigation {
+      align-items: center;
+      background: none;
+      display: flex;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      position: absolute;
+      top: 6px;
+      /* Adjusted for smaller padding */
+      padding: 0;
+      border: none;
+      width: 28px;
+      /* Smaller to match days */
+      height: 28px;
+      /* Smaller to match days */
+      border-radius: 4px;
+    }
+
+    .react-datepicker__navigation:hover {
+      background-color: #f0f0f0;
+    }
+
+    .dark .react-datepicker__navigation:hover {
+      background-color: #334155;
+      /* slate-700 */
+    }
+
+    .react-datepicker__navigation--previous {
+      left: 4px;
+      /* Adjusted for smaller padding */
+      display: none;
+    }
+
+    .react-datepicker__navigation--next {
+      right: 4px;
+      /* Adjusted for smaller padding */
+    }
+
+    .react-datepicker__navigation-icon {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .react-datepicker__navigation-icon::before {
+      border-color: #1E293B;
+      /* text-main */
+      border-style: solid;
+      border-width: 2px 2px 0 0;
+      content: "";
+      display: block;
+      height: 6px;
+      /* Smaller chevron */
+      position: absolute;
+      top: 11px;
+      /* Centered in 28px */
+      width: 6px;
+      /* Smaller chevron */
+    }
+
+    .dark .react-datepicker__navigation-icon::before {
+      border-color: #E2E8F0;
+      /* slate-200 */
+    }
+
+    .react-datepicker__navigation--previous .react-datepicker__navigation-icon::before {
+      transform: rotate(225deg);
+      left: 10px;
+      /* Centered in 28px */
+    }
+
+    .react-datepicker__navigation--next .react-datepicker__navigation-icon::before {
+      transform: rotate(45deg);
+      right: 10px;
+      /* Centered in 28px */
+    }
+
+    .datepicker-popper {
+      z-index: 60 !important;
+      /* Ensure datepicker appears on top of standard modals (z-50) */
+    }
+
+    /* Custom Checkbox styles */
+    .form-checkbox {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+
+    .form-checkbox:checked {
+      background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+    }
+
+    /* Certificate Editable Styles */
+    .editable-input {
+      border: 1px dashed #cbd5e1;
+      /* Tailwind gray-300 */
+      background-color: #f8fafc;
+      /* Tailwind gray-50 */
+      padding: 2px 4px;
+      border-radius: 4px;
+      width: 100%;
+      color: #1E293B;
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .editable-input:focus {
+      outline: 1px solid hsl(var(--color-accent));
+      /* teal-custom */
+      border-color: hsl(var(--color-accent));
+      background-color: white;
+    }
+
+    .editable-input.inline {
+      width: auto;
+      display: inline;
+    }
+
+    .editable-input.text-right {
+      text-align: right;
+    }
+
+    /* Print styles for Certificate Modal */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      .printable-area,
+      .printable-area * {
+        visibility: visible;
+      }
+
+      .printable-area {
+        position: absolute;
+        left: 2rem;
+        top: 2rem;
+        right: 2rem;
+        width: auto;
+        font-family: 'Times New Roman', serif;
+      }
+
+      .printable-area input,
+      .printable-area textarea {
+        border: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        resize: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color: black !important;
+      }
+    }
+  </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react/jsx-runtime": "https://esm.sh/react@18.2.0/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.2.0",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+    "react-dom/": "https://esm.sh/react-dom@18.2.0/",
+    "react-router-dom": "https://esm.sh/react-router-dom@6.23.1?external=react",
+    "recharts": "https://esm.sh/recharts@2.15.3?external=react,react-dom",
+    "react-datepicker": "https://esm.sh/react-datepicker@6.9.0?external=react,react-dom",
+    "date-fns/": "https://esm.sh/date-fns@2.30.0/",
+    "react/": "https://esm.sh/react@18.2.0/",
+    "date-fns": "https://esm.sh/date-fns@2.30.0",
+    "react-colorful": "https://esm.sh/react-colorful?external=react",
+    "@testing-library/react": "https://esm.sh/@testing-library/react@^16.3.0",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^4.7.0",
+    "vitest/": "https://esm.sh/vitest@^3.2.4/",
+    "vitest": "https://esm.sh/vitest@^3.2.4",
+    "@testing-library/jest-dom": "https://esm.sh/@testing-library/jest-dom@^6.6.4",
+    "@testing-library/jest-dom/": "https://esm.sh/@testing-library/jest-dom@^6.6.4/",
+    "jspdf": "https://esm.sh/jspdf@2.5.1",
+    "jspdf-autotable": "https://esm.sh/jspdf-autotable@3.8.2?deps=jspdf@2.5.1",
+    "html2canvas": "https://esm.sh/html2canvas@1.4.1",
+    "lucide-react": "https://esm.sh/lucide-react@0.378.0?external=react"
+  }
+}
+</script>
+</head>
+
+<body class="bg-content-bg dark:bg-dark-content-bg">
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <div id="root"></div>
+  <script type="module" src="/src/index.tsx"></script>
+</body>
+
+</html>
