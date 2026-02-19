@@ -1,0 +1,89 @@
+const express = require('express');
+const { query } = require('../config/db');
+const { authorizeRoles, authenticateToken } = require('../middleware/auth');
+const { ROLES } = require('../config/constants');
+
+const router = express.Router();
+
+const DIRECTORY_TABLES = [
+    'request_categories', 'request_statuses', 'request_priorities',
+    'equipment_types', 'equipment_statuses', 'locations',
+    'consumable_types', 'consumable_statuses', 'instruction_categories',
+    'instruction_statuses', 'maintenance_categories'
+];
+
+router.get('/', async (req, res) => {
+    try {
+        const results = {};
+        for (const table of DIRECTORY_TABLES) {
+            const { rows } = await query(`SELECT * FROM ${table} ORDER BY name`);
+            // Convert table names to frontend camelCase keys
+            const key = table.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
+            results[key] = rows;
+        }
+        res.json(results);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to fetch directories' });
+    }
+});
+
+router.get('/:table', async (req, res) => {
+    const { table } = req.params;
+    if (!DIRECTORY_TABLES.includes(table)) {
+        return res.status(400).json({ error: 'Invalid directory table' });
+    }
+    try {
+        const { rows } = await query(`SELECT * FROM ${table} ORDER BY name`);
+        res.json(rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
+
+router.post('/:table', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
+    const { table } = req.params;
+    const { name, color } = req.body;
+    if (!DIRECTORY_TABLES.includes(table)) return res.status(400).json({ error: 'Invalid table' });
+
+    try {
+        const result = await query(
+            `INSERT INTO ${table} (name, color) VALUES ($1, $2) RETURNING *`,
+            [name, color]
+        );
+        res.status(201).json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.put('/:table/:id', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
+    const { table, id } = req.params;
+    const { name, color } = req.body;
+    if (!DIRECTORY_TABLES.includes(table)) return res.status(400).json({ error: 'Invalid table' });
+
+    try {
+        const result = await query(
+            `UPDATE ${table} SET name = COALESCE($1, name), color = COALESCE($2, color) WHERE id = $3 RETURNING *`,
+            [name, color, id]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.delete('/:table/:id', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
+    const { table, id } = req.params;
+    if (!DIRECTORY_TABLES.includes(table)) return res.status(400).json({ error: 'Invalid table' });
+
+    try {
+        await query(`DELETE FROM ${table} WHERE id = $1`, [id]);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: "Cannot delete item: it might be in use." });
+    }
+});
+
+module.exports = router;
