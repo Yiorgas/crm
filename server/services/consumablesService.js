@@ -117,6 +117,8 @@ class ConsumablesService {
             consumable_min_stock, consumable_status, type_id, location_id
         } = data;
 
+        const safeStatus = consumable_status === undefined ? null : consumable_status;
+
         const client = await pool.connect();
         try {
             await client.query('BEGIN');
@@ -145,7 +147,7 @@ class ConsumablesService {
                     consumable_name, consumable_quantity, consumable_unit, 
                     consumable_min_stock, consumable_status, type_id, location_id, is_deleted
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, false) RETURNING *`,
-                [consumable_name, consumable_quantity, consumable_unit, consumable_min_stock, consumable_status, type_id, location_id]
+                [consumable_name, consumable_quantity, consumable_unit, consumable_min_stock, safeStatus, type_id, location_id]
             );
 
             const newConsumable = result.rows[0];
@@ -169,6 +171,14 @@ class ConsumablesService {
             consumable_name, consumable_quantity, consumable_unit,
             consumable_min_stock, consumable_status, type_id, location_id
         } = data;
+
+        const p_name = consumable_name === undefined ? null : consumable_name;
+        const p_qty = consumable_quantity === undefined ? null : consumable_quantity;
+        const p_unit = consumable_unit === undefined ? null : consumable_unit;
+        const p_stock = consumable_min_stock === undefined ? null : consumable_min_stock;
+        const p_status = consumable_status === undefined ? null : consumable_status;
+        const p_type = type_id === undefined ? null : type_id;
+        const p_loc = location_id === undefined ? null : location_id;
 
         const client = await pool.connect();
         try {
@@ -195,7 +205,7 @@ class ConsumablesService {
                     location_id = COALESCE($7, location_id),
                     consumable_last_update_at = CURRENT_TIMESTAMP
                 WHERE id = $8 AND is_deleted = false RETURNING *`,
-                [consumable_name, consumable_quantity, consumable_unit, consumable_min_stock, consumable_status, type_id, location_id, id]
+                [p_name, p_qty, p_unit, p_stock, p_status, p_type, p_loc, id]
             );
 
             if (result.rows.length === 0) throw new Error('Consumable not found');

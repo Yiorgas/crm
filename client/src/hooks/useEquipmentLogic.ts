@@ -149,7 +149,7 @@ export const useEquipmentLogic = (layoutRef: React.RefObject<ResourcePageLayoutR
 
         try {
             const addedAt = prepareDateForRequest(formData.equipment_added_at, false);
-            const currentUserId = specialist?.id || 'user_admin_1';
+            const currentUserId = specialist?.id;
 
             if (modalState.mode === 'new') {
                 const newAssetData: Omit<RawEquipmentItem, 'id' | 'created_by_id'> = {

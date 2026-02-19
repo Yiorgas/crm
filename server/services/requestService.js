@@ -13,6 +13,9 @@ class RequestService {
             consumables
         } = data;
 
+        const safeDesc = request_description === undefined ? null : request_description;
+        const safeSpecId = specialist_id === undefined ? null : specialist_id;
+
         const client = await pool.connect();
         try {
             await client.query('BEGIN');
@@ -26,7 +29,7 @@ class RequestService {
                 request_number, request_theme, request_description, 
                 initiator_id, specialist_id, category_id, priority_id, status_id, is_deleted
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false) RETURNING *`,
-                [request_number, request_theme, request_description, initiator_id, specialist_id, category_id, priority_id, status_id]
+                [request_number, request_theme, safeDesc, initiator_id, safeSpecId, category_id, priority_id, status_id]
             );
 
             const newRequest = result.rows[0];
@@ -53,6 +56,14 @@ class RequestService {
             request_theme, request_description, initiator_id, specialist_id,
             category_id, priority_id, status_id, request_closed_at, consumables
         } = data;
+
+        const p_theme = request_theme === undefined ? null : request_theme;
+        const p_desc = request_description === undefined ? null : request_description;
+        const p_init = initiator_id === undefined ? null : initiator_id;
+        const p_spec = specialist_id === undefined ? null : specialist_id;
+        const p_cat = category_id === undefined ? null : category_id;
+        const p_prio = priority_id === undefined ? null : priority_id;
+        const p_status = status_id === undefined ? null : status_id;
 
         const client = await pool.connect();
         try {
@@ -94,7 +105,7 @@ class RequestService {
             request_closed_at = ${closedAtSql}, 
             request_updated_at = CURRENT_TIMESTAMP
         WHERE id = $9 AND is_deleted = false RETURNING *`,
-                [request_theme, request_description, initiator_id, specialist_id, category_id, priority_id, status_id, closedAtValue, id]
+                [p_theme, p_desc, p_init, p_spec, p_cat, p_prio, p_status, closedAtValue, id]
             );
 
             if (result.rows.length === 0) {

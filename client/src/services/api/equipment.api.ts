@@ -45,7 +45,7 @@ export const getAssetById = async (id: string): Promise<EquipmentItem> => {
     }
 };
 
-export const createAsset = async (newData: Omit<RawEquipmentItem, 'id' | 'created_by_id'>, currentUserId: string) => {
+export const createAsset = async (newData: Omit<RawEquipmentItem, 'id' | 'created_by_id'>, currentUserId?: string) => {
     // 1. Mandatory Fields Check
     if (!newData.equipment_name || !newData.equipment_name.trim()) {
         throw new Error("Наименование оборудования обязательно для заполнения.");
@@ -55,19 +55,25 @@ export const createAsset = async (newData: Omit<RawEquipmentItem, 'id' | 'create
     }
 
     // 2. Send to Backend - history is now handled by server
+    const body: any = { ...newData };
+    if (currentUserId) body.created_by_id = currentUserId;
+
     const newAsset = await apiFetch<RawEquipmentItem>('/equipment', {
         method: 'POST',
-        body: JSON.stringify({ ...newData, created_by_id: currentUserId })
+        body: JSON.stringify(body)
     });
 
     return populateEquipment(newAsset);
 };
 
-export const updateAsset = async (updatedData: Partial<RawEquipmentItem> & { id: string }, currentUserId: string) => {
+export const updateAsset = async (updatedData: Partial<RawEquipmentItem> & { id: string }, currentUserId?: string) => {
     // 1. Send to Backend - passing currentUserId as specialist_id for logging
+    const body: any = { ...updatedData };
+    if (currentUserId) body.specialist_id = currentUserId;
+
     const updatedAsset = await apiFetch<RawEquipmentItem>(`/equipment/${updatedData.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ ...updatedData, specialist_id: currentUserId })
+        body: JSON.stringify(body)
     });
 
     return populateEquipment(updatedAsset);
