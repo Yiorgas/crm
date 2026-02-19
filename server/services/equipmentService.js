@@ -244,10 +244,11 @@ class EquipmentService {
 
             await logHistory(id, 'equipment', actorId, 'Изменение', `Данные актива "${updated.equipment_name}" обновлены.`);
 
+            await client.query('COMMIT');
+
             // Fetch enriched data for certificate logic
             const enriched = await this.getEquipmentById(id);
 
-            await client.query('COMMIT');
             return enriched;
         } catch (err) {
             await client.query('ROLLBACK');
