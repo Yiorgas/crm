@@ -1,115 +1,28 @@
 import * as React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { InitiatorItem, SpecialistRole, Column, EquipmentItem, DetailedRequestItem, PaginatedResponse } from '../types';
+import { InitiatorItem, Column } from '../types';
 import * as api from '../services/api';
-import { syncFromAd } from '../services/api/active-directory.api';
 import ResourcePageLayout, { ResourcePageLayoutRef } from '../components/ResourcePageLayout';
 import DynamicIcon from '../components/icons';
 import ResourceFormModal from '../components/ResourceFormModal';
-import { useAuth } from '../contexts/AuthContext';
-import { useToast } from '../contexts/ToastContext';
 import { getBadgeStyles } from '../utils/helpers';
 import StyledInput from '../components/forms/StyledInput';
 import StyledSelect from '../components/forms/StyledSelect';
 import InitiatorForm from '../components/forms/InitiatorForm';
 import { format } from 'date-fns';
 import ru from 'date-fns/locale/ru';
+import { useInitiatorsLogic } from '../hooks/useInitiatorsLogic';
+import { useToast } from '../contexts/ToastContext';
 
 const InitiatorsPage: React.FC = () => {
-    const { specialist } = useAuth();
-    const { addToast } = useToast();
-    const navigate = useNavigate();
-
-    const userRole = specialist?.specialist_role || null;
     const layoutRef = React.useRef<ResourcePageLayoutRef>(null);
-    const [searchParams, setSearchParams] = useSearchParams();
+    const { addToast } = useToast();
 
-    const [modalState, setModalState] = React.useState<{
-        mode: 'view' | 'edit' | 'new' | null;
-        currentItem: InitiatorItem | null;
-    }>({ mode: null, currentItem: null });
-
-    // Check for Deep Linking (viewId in URL)
-    React.useEffect(() => {
-        const viewId = searchParams.get('viewId');
-        if (viewId) {
-            api.getInitiatorById(viewId).then(initiator => {
-                setModalState({ mode: 'view', currentItem: initiator });
-            }).catch(err => {
-                console.error("Initiator from URL not found", err);
-                addToast("Инициатор по ссылке не найден", "error");
-            });
-        }
-    }, [searchParams]);
-
-    const [assignedEquipment, setAssignedEquipment] = React.useState<EquipmentItem[]>([]);
-    const [requestHistory, setRequestHistory] = React.useState<DetailedRequestItem[]>([]);
-    const [isLoadingRelated, setIsLoadingRelated] = React.useState(false);
-    const [isSyncing, setIsSyncing] = React.useState(false);
-
-
-    const isGuest = userRole === SpecialistRole.Guest;
-
-    const fetchPageData = React.useCallback(async (page: number, pageSize: number, filters: Record<string, any>): Promise<PaginatedResponse<InitiatorItem>> => {
-        return api.getInitiators(page, pageSize, filters);
-    }, []);
-
-    React.useEffect(() => {
-        if (modalState.mode === 'view' && modalState.currentItem) {
-            setIsLoadingRelated(true);
-            Promise.all([
-                api.getEquipmentForInitiator(modalState.currentItem.id),
-                api.getRequestsForInitiator(modalState.currentItem.id)
-            ]).then(([equipment, requests]) => {
-                setAssignedEquipment(equipment);
-                // Sort requests by date desc
-                const sortedRequests = requests.sort((a, b) => new Date(b.request_created_at).getTime() - new Date(a.request_created_at).getTime());
-                setRequestHistory(sortedRequests);
-            }).finally(() => {
-                setIsLoadingRelated(false);
-            });
-        }
-    }, [modalState.mode, modalState.currentItem]);
-
-
-    const handleCloseModal = () => {
-        setModalState({ mode: null, currentItem: null });
-    };
-
-    const handleSaveSuccess = () => {
-        handleCloseModal();
-        layoutRef.current?.refreshData();
-    };
-
-    const handleSaveInitiator = async (formData: InitiatorItem) => {
-        try {
-            if (modalState.mode === 'new') {
-                await api.createInitiator(formData);
-                addToast('Инициатор создан', 'success');
-            } else {
-                await api.updateInitiator({ id: modalState.currentItem!.id, ...formData });
-                addToast('Инициатор обновлен', 'success');
-            }
-        } catch (error: any) {
-            console.warn("Validation warning during initiator save:", error.message);
-            addToast(error.message || 'Ошибка сохранения', 'error');
-            throw error;
-        }
-    };
-
-    const handleAdSync = async () => {
-        setIsSyncing(true);
-        try {
-            const result = await syncFromAd();
-            addToast(`Синхронизация завершена: создано ${result.created}, обновлено ${result.updated}`, 'success');
-            layoutRef.current?.refreshData();
-        } catch (err: any) {
-            addToast(err.message || 'Ошибка синхронизации с AD', 'error');
-        } finally {
-            setIsSyncing(false);
-        }
-    };
-
+    const {
+        userRole, isGuest, navigate,
+        modalState, assignedEquipment, requestHistory, isLoadingRelated, isSyncing,
+        fetchPageData, openModal, openCreateModal,
+        handleCloseModal, handleSaveSuccess, handleSaveInitiator, handleAdSync
+    } = useInitiatorsLogic(layoutRef);
 
     const columns: Column<InitiatorItem>[] = [
         { key: 'initiator_name', header: 'ФИО', render: item => <span className="font-medium">{item.initiator_name}</span> },
@@ -139,8 +52,8 @@ const InitiatorsPage: React.FC = () => {
                 columns={columns}
                 userRole={userRole}
                 itemActions={{
-                    view: item => setModalState({ mode: 'view', currentItem: item }),
-                    edit: item => setModalState({ mode: 'edit', currentItem: item }),
+                    view: item => openModal('view', item),
+                    edit: item => openModal('edit', item),
                     archive: async (ids) => {
                         await api.archiveInitiators(ids);
                         addToast('Инициатор(ы) архивирован(ы)', 'success');
@@ -170,7 +83,7 @@ const InitiatorsPage: React.FC = () => {
                 )}
                 renderActionButtons={({ selectedRows, archiveSelected, restoreSelected, filters }) => (
                     <>
-                        <button onClick={() => setModalState({ mode: 'new', currentItem: null })} className="flex items-center space-x-2 px-4 py-2 text-sm font-medium rounded-md transition-colors bg-teal-custom text-white hover:bg-teal-hover disabled:opacity-50" disabled={isGuest}>
+                        <button onClick={openCreateModal} className="flex items-center space-x-2 px-4 py-2 text-sm font-medium rounded-md transition-colors bg-teal-custom text-white hover:bg-teal-hover disabled:opacity-50" disabled={isGuest}>
                             <DynamicIcon name="UserPlusIcon" className="w-4 h-4" /><span>Новый инициатор</span>
                         </button>
                         <button onClick={handleAdSync} className={`${secondaryButtonClass} disabled:opacity-50`} disabled={isGuest || isSyncing}>
