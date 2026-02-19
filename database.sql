@@ -91,6 +91,7 @@ CREATE TABLE initiators (
     initiator_department VARCHAR(100),
     initiator_position VARCHAR(100),
     initiator_city VARCHAR(100),
+    initiator_location VARCHAR(100),
     is_archived BOOLEAN DEFAULT FALSE,
     is_deleted BOOLEAN DEFAULT FALSE,
     initiator_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -239,7 +240,8 @@ CREATE TABLE network_nodes (
     label VARCHAR(100),
     color VARCHAR(20),
     rotation INTEGER DEFAULT 0,
-    ip VARCHAR(15)
+    ip VARCHAR(15),
+    equipment_id UUID REFERENCES equipment(id)
 );
 
 CREATE TABLE network_links (
@@ -258,4 +260,11 @@ CREATE TABLE network_walls (
     y2 INTEGER NOT NULL,
     width INTEGER DEFAULT 2,
     color VARCHAR(20)
+);
+
+-- 5. System Settings Table
+CREATE TABLE system_settings (
+    id INTEGER PRIMARY KEY DEFAULT 1,
+    settings JSONB NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

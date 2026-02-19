@@ -1,7 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const { query } = require('../config/db');
+const { pool, query } = require('../config/db');
 const upload = require('../middleware/upload');
 const { authenticateToken } = require('../middleware/auth');
 
@@ -90,26 +90,11 @@ router.post('/', async (req, res) => {
 
     if (!instruction_title) return res.status(400).json({ error: 'Title is required' });
 
-    // Use a transaction if possible, but for now simplistic approach like original
-    // Original server.js used client/transaction here.
-    // I'll stick to simplistic query calls if I can, but here transaction is safer.
-    // But wait, "query" helper uses pool.query. 
-    // If I want transaction I need to get client from pool.
-    // I need to export pool from db.js as well.
-    // In `db.js`: `module.exports = { query, pool };` - I should check if I exported pool.
-    // I did check db.js view in Step 1 but I don't recall if I exported pool.
-    // Actually, I did. server.js was `const { Pool } = require('pg');` then `const pool = new Pool...`
-    // My new `db.js` exports `query` and `initSettings`. 
-    // I need to ensure `db.js` exports `pool`.
-    // I'll assume for now I will fix db.js or just do sequential queries without transaction for simplicity 
-    // (or use `query('BEGIN')` which is WRONG on pool).
-    // I'll use separate queries for now, assuming low concurrency risk for this specific app (CRM).
-    // Note: Original code used transaction. I should probably use transaction.
-    // But I can't access pool directly if not exported.
-    // Let's assume I will export pool or modify db.js shortly.
-
+    const client = await pool.connect();
     try {
-        const result = await query(
+        await client.query('BEGIN');
+
+        const result = await client.query(
             `INSERT INTO instructions (
         instruction_title, instruction_content, category_id, 
         author_id, status_id, instruction_version
@@ -120,15 +105,20 @@ router.post('/', async (req, res) => {
 
         if (screenshots && Array.isArray(screenshots)) {
             for (let i = 0; i < screenshots.length; i++) {
-                await query(
+                await client.query(
                     'INSERT INTO instruction_screenshots (instruction_id, screenshot_url, screenshot_order) VALUES ($1, $2, $3)',
                     [newInstruction.id, screenshots[i], i + 1]
                 );
             }
         }
+
+        await client.query('COMMIT');
         res.status(201).json(newInstruction);
     } catch (err) {
+        await client.query('ROLLBACK');
         res.status(500).json({ error: err.message });
+    } finally {
+        client.release();
     }
 });
 
@@ -141,8 +131,11 @@ router.put('/:id', async (req, res) => {
 
     if (!instruction_title) return res.status(400).json({ error: 'Title is required' });
 
+    const client = await pool.connect();
     try {
-        const result = await query(
+        await client.query('BEGIN');
+
+        const result = await client.query(
             `UPDATE instructions SET 
         instruction_title = $1, instruction_content = $2, category_id = $3, 
         author_id = $4, status_id = $5, instruction_version = $6,
@@ -152,22 +145,27 @@ router.put('/:id', async (req, res) => {
         );
 
         if (result.rows.length === 0) {
+            await client.query('ROLLBACK');
             return res.status(404).json({ error: 'Instruction not found' });
         }
 
         if (screenshots && Array.isArray(screenshots)) {
-            await query('DELETE FROM instruction_screenshots WHERE instruction_id = $1', [id]);
+            await client.query('DELETE FROM instruction_screenshots WHERE instruction_id = $1', [id]);
             for (let i = 0; i < screenshots.length; i++) {
-                await query(
+                await client.query(
                     'INSERT INTO instruction_screenshots (instruction_id, screenshot_url, screenshot_order) VALUES ($1, $2, $3)',
                     [id, screenshots[i], i + 1]
                 );
             }
         }
 
+        await client.query('COMMIT');
         res.json(result.rows[0]);
     } catch (err) {
+        await client.query('ROLLBACK');
         res.status(500).json({ error: err.message });
+    } finally {
+        client.release();
     }
 });
 

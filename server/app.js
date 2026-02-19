@@ -47,17 +47,13 @@ app.use('/api/instructions', require('./routes/instructions'));
 app.use('/api/network', require('./routes/network'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/attachments', require('./routes/attachments'));
-app.use('/api/settings', require('./routes/settings')); // mounted at /api/settings
+app.use('/api/settings', require('./routes/settings'));
 app.use('/api/history', require('./routes/history'));
-app.use('/api/active-directory', require('./routes/adSync')); // mounted at /api/active-directory -> route is /sync, so /api/active-directory/sync 
-// Original was /api/ad/sync? Wait.
-// Original server.js: app.post('/api/ad/sync'...) -> No, it was line 619: app.post('/api/ad/sync').
-// My adSync.js has router.post('/sync'). So mounting at /api/ad makes it /api/ad/sync. Correct.
-
+app.use('/api/ad', require('./routes/adSync'));
 app.use('/api/export', require('./routes/export'));
+app.use('/api/logs', require('./routes/logs'));
 
 // Analytics Router - mounts itself as /api/dashboard/... and /api/analytics/...
-// So we mount it at /api
 app.use('/api', require('./routes/analytics'));
 
 // Initialize DB Settings
