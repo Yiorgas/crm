@@ -7,6 +7,12 @@ const { ROLES } = require('../config/constants');
 
 const router = express.Router();
 
+// Mask sensitive data (passwords) in error messages before logging
+const sanitizeError = (message, password) => {
+    if (!message || !password) return message;
+    return String(message).replaceAll(password, '***');
+};
+
 router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGER), async (req, res) => {
     try {
         const { rows: settingsRows } = await query('SELECT settings FROM system_settings WHERE id = 1');
@@ -19,26 +25,25 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
             return res.status(400).json({ error: 'AD Integration is disabled in settings' });
         }
 
-        // Determine script path.
-        // Original: path.join(__dirname, 'scripts', 'sync-ad.ps1') relative to server.js
-        // Now this file is in server/routes. script is in root/scripts.
         const scriptPath = path.resolve(__dirname, '../../scripts', 'sync-ad.ps1');
-
         const searchBasesJson = JSON.stringify(ldap.ouPaths || []);
+        const ldapPassword = ldap.ldapPassword;
 
         const args = [
             '-ExecutionPolicy', 'Bypass',
             '-File', scriptPath,
             '-Server', ldap.ldapUrl,
             '-BindDN', ldap.bindDn,
-            '-Password', ldap.ldapPassword,
+            '-Password', ldapPassword,
             '-SearchBases', searchBasesJson
         ];
 
         execFile('powershell.exe', args, { maxBuffer: 10 * 1024 * 1024 }, async (error, stdout, stderr) => {
             if (error) {
-                console.error('AD Sync Error:', error.message);
-                return res.status(500).json({ error: 'Failed to execute AD sync script', details: stderr || error.message });
+                const safeMsg = sanitizeError(error.message, ldapPassword);
+                const safeStderr = sanitizeError(stderr, ldapPassword);
+                console.error('AD Sync Error:', safeMsg);
+                return res.status(500).json({ error: 'Failed to execute AD sync script', details: safeStderr || safeMsg });
             }
 
             try {
@@ -87,8 +92,8 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
 
                 res.json({ created, updated, skipped });
             } catch (parseError) {
-                console.error('Failed to parse PS output:', stdout);
-                res.status(500).json({ error: 'Failed to parse AD sync output', details: stdout });
+                console.error('Failed to parse PS output:', sanitizeError(stdout, ldapPassword));
+                res.status(500).json({ error: 'Failed to parse AD sync output' });
             }
         });
     } catch (err) {
@@ -97,3 +102,4 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
 });
 
 module.exports = router;
+

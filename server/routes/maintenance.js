@@ -1,7 +1,10 @@
 const express = require('express');
 const { query } = require('../config/db');
+const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 router.get('/', async (req, res) => {
     const {

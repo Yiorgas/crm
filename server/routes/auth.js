@@ -1,12 +1,22 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const { query } = require('../config/db');
 const { SECRET_KEY } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/login', async (req, res) => {
+// Brute-force protection: max 5 login attempts per IP per 15 minutes
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: { error: 'Слишком много попыток входа. Попробуйте через 15 минут.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+router.post('/login', loginLimiter, async (req, res) => {
     const { login, password } = req.body;
     try {
         const { rows } = await query('SELECT * FROM specialists WHERE specialist_login = $1 AND is_deleted = false', [login]);

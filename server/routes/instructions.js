@@ -3,8 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const { query } = require('../config/db');
 const upload = require('../middleware/upload');
+const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 router.get('/', async (req, res) => {
     const {
