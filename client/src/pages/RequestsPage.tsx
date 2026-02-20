@@ -14,11 +14,13 @@ import ConfirmModal from '../components/ConfirmModal';
 import { useRequestsLogic } from '../hooks/useRequestsLogic';
 import RequestsFilesTab from '../components/requests/RequestsFilesTab';
 import RequestsCard from '../components/requests/RequestsCard';
+import ImportDataModal from '../components/ImportDataModal';
 
 const RequestsPage: React.FC = () => {
     const layoutRef = React.useRef<ResourcePageLayoutRef>(null);
     const consumablesSectionRef = React.useRef<HTMLDivElement>(null);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const [isImportModalOpen, setIsImportModalOpen] = React.useState(false);
 
     const {
         // State
@@ -111,6 +113,14 @@ const RequestsPage: React.FC = () => {
                                 >
                                     <DynamicIcon name="ArrowDownTrayIcon" className="w-4 h-4" />
                                     <span>Экспорт CSV</span>
+                                </button>
+                                <button
+                                    onClick={() => setIsImportModalOpen(true)}
+                                    disabled={isGuest}
+                                    className="flex items-center space-x-2 px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-text-main dark:text-dark-text-main hover:bg-gray-50 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <DynamicIcon name="UploadCloudIcon" className="w-4 h-4" />
+                                    <span>Импорт Excel</span>
                                 </button>
                                 {selectedRows.size > 0 && !isGuest && (
                                     <button
@@ -250,6 +260,12 @@ const RequestsPage: React.FC = () => {
                 type="danger"
                 confirmLabel="Удалить"
                 isLoading={isDeletingFile}
+            />
+
+            <ImportDataModal
+                isOpen={isImportModalOpen}
+                onClose={() => setIsImportModalOpen(false)}
+                onSuccess={() => layoutRef.current?.refreshData()}
             />
         </>
     );

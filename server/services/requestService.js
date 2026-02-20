@@ -49,8 +49,8 @@ class RequestService {
 
             // Persist notification to Database
             await client.query(
-                `INSERT INTO notifications (message, type, specialist_id) VALUES ($1, $2, $3)`,
-                [`Новая заявка №${request_number}: ${request_theme}`, 'info', safeSpecId]
+                `INSERT INTO notifications (title, message, type, specialist_id) VALUES ($1, $2, $3, $4)`,
+                ['Новая заявка', `Новая заявка №${request_number}: ${request_theme}`, 'info', safeSpecId]
             );
 
             await client.query('COMMIT');
@@ -142,8 +142,8 @@ class RequestService {
 
             // Persist notification to Database
             await client.query(
-                `INSERT INTO notifications (message, type, specialist_id) VALUES ($1, $2, $3)`,
-                [`Обновлена заявка №${updated.request_number}`, 'info', p_spec]
+                `INSERT INTO notifications (title, message, type, specialist_id) VALUES ($1, $2, $3, $4)`,
+                ['Заявка обновлена', `Обновлена заявка №${updated.request_number}`, 'info', p_spec]
             );
 
             await client.query('COMMIT');

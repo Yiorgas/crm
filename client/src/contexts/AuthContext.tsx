@@ -44,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [isLoading, setIsLoading] = React.useState(true);
     const [theme, setThemeState] = React.useState<Theme>('light');
     const [accentColor, setAccentColorState] = React.useState<AccentColor>('#0891B2'); // Default Teal Hex
-    const [compactMode, setCompactModeState] = React.useState<boolean>(false);
+    const [compactMode, setCompactModeState] = React.useState<boolean>(() => localStorage.getItem('compactMode') === 'true');
 
     // Branding State
     const [companyName, setCompanyNameState] = React.useState<string>('Volmax Group');

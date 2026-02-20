@@ -16,4 +16,5 @@ export * from './api/maintenance.api';
 export * from './api/notifications.api';
 export * from './api/settings.api';
 export * from './api/network.api';
+export * from './api/import.api';
 export type { DirectoryName } from './api/client';

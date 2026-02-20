@@ -47,6 +47,7 @@ app.use('/api/history', require('./routes/history'));
 app.use('/api/ad', require('./routes/adSync'));
 app.use('/api/export', require('./routes/export'));
 app.use('/api/logs', require('./routes/logs'));
+app.use('/api/import', require('./routes/import'));
 
 // Analytics Router - mounts itself as /api/dashboard/... and /api/analytics/...
 app.use('/api', require('./routes/analytics'));
