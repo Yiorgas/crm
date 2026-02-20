@@ -27,7 +27,9 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
 
         const scriptPath = path.resolve(__dirname, '../../scripts', 'sync-ad.ps1');
         const searchBasesJson = JSON.stringify(ldap.ouPaths || []);
-        const ldapPassword = ldap.ldapPassword;
+
+        const { decrypt } = require('../utils/crypto');
+        const ldapPassword = decrypt(ldap.ldapPassword);
 
         const args = [
             '-ExecutionPolicy', 'Bypass',

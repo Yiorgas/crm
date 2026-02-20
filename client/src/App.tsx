@@ -21,14 +21,9 @@ const NetworkMapPage = React.lazy(() => import('@/pages/NetworkMapPage'));
 const ReportsPage = React.lazy(() => import('@/pages/ReportsPage'));
 const InitiatorsPage = React.lazy(() => import('@/pages/InitiatorsPage'));
 const InstructionsPage = React.lazy(() => import('@/pages/InstructionsPage'));
-const BackendPage = React.lazy(() => import('@/pages/BackendPage'));
-const SettingsPage = React.lazy(() => import('@/pages/SettingsPage'));
 const ProfilePage = React.lazy(() => import('@/pages/ProfilePage'));
+const SettingsPage = React.lazy(() => import('@/pages/SettingsPage'));
 const DocsPage = React.lazy(() => import('@/pages/DocsPage'));
-const DataViewerPage = React.lazy(() => import('@/pages/DataViewerPage'));
-const ArchitecturePage = React.lazy(() => import('@/pages/ArchitecturePage'));
-const DatabaseSchemaPage = React.lazy(() => import('@/pages/DatabaseSchemaPage'));
-const VisualArchitecturePage = React.lazy(() => import('@/pages/VisualArchitecturePage'));
 
 
 const PlaceholderPage: React.FC<{ title: string; message?: string }> = ({ title, message }) => (
@@ -104,17 +99,11 @@ const App: React.FC = () => {
           <Route path="/instructions" element={<ProtectedRoute routePath="/instructions"><InstructionsPage /></ProtectedRoute>} />
 
           {/* Developer / Admin Routes */}
-          <Route path="/backend" element={<ProtectedRoute routePath="/backend"><BackendPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute routePath="/settings"><SettingsPage /></ProtectedRoute>} />
 
           {/* Account Routes */}
           <Route path="/profile" element={<ProtectedRoute routePath="/profile"><ProfilePage /></ProtectedRoute>} />
           <Route path="/docs" element={<ProtectedRoute routePath="/docs"><DocsPage /></ProtectedRoute>} />
-
-          {/* Sub-routes often used in Backend Page but can be accessed directly */}
-          <Route path="/architecture" element={<ProtectedRoute routePath="/architecture"><ArchitecturePage /></ProtectedRoute>} />
-          <Route path="/database" element={<ProtectedRoute routePath="/database"><DatabaseSchemaPage /></ProtectedRoute>} />
-          <Route path="/database-data" element={<ProtectedRoute routePath="/database-data"><DataViewerPage /></ProtectedRoute>} />
 
           <Route path="*" element={<PlaceholderPage title="404 - Страница не найдена" message="Запрошенная страница не существует." />} />
         </Routes>

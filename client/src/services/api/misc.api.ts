@@ -1,7 +1,7 @@
 
 import { apiFetch } from './client';
 
-export const getRawDatabaseState = (): Promise<any> => apiFetch('/debug/db-state'); // Placeholder if needed
+
 
 export interface SearchResultItem {
     id: string;

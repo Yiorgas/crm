@@ -101,10 +101,21 @@ const getKpi = async (req, res) => {
         const hours = Math.floor(avgSec / 3600);
         const minutes = Math.floor((avgSec % 3600) / 60);
 
+        // Calculate First Contact Resolution (FCR) proxy: % of requests resolved under 24 hours
+        const fcrRes = await query(`
+      SELECT 
+        COALESCE(
+          (COUNT(*) FILTER (WHERE request_closed_at IS NOT NULL AND EXTRACT(EPOCH FROM (request_closed_at - request_created_at)) <= 86400)::float / 
+          NULLIF(COUNT(*) FILTER (WHERE request_closed_at IS NOT NULL), 0)) * 100
+        , 0)::int as fcr
+      FROM requests
+      WHERE 1=1 ${where}
+    `, params);
+
         res.json({
             avgResolutionTime: avgSec > 0 ? `${hours}ч ${minutes}м` : 'Нет данных',
             peakHour: peak.rows[0] ? `${String(peak.rows[0].hour).padStart(2, '0')}:00 - ${String(parseInt(peak.rows[0].hour) + 1).padStart(2, '0')}:00` : 'Нет данных',
-            firstContactResolution: 85, // Mock for now
+            firstContactResolution: fcrRes.rows[0] ? fcrRes.rows[0].fcr : 0,
             topPerformer: topSpec.rows[0]?.specialist_name || 'Нет данных'
         });
     } catch (err) {

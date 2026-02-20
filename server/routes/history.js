@@ -1,6 +1,7 @@
 const express = require('express');
 const { query } = require('../config/db');
 const { authenticateToken } = require('../middleware/auth');
+const logger = require('../config/logger');
 
 const router = express.Router();
 
@@ -10,7 +11,7 @@ router.get('/:targetId', async (req, res) => {
     const { targetId } = req.params;
     const { target_type } = req.query; // Optional filter
 
-    console.log(`[History] Fetching for targetId: ${targetId}, type: ${target_type}`);
+    logger.info(`[History] Fetching for targetId: ${targetId}, type: ${target_type}`);
 
     try {
         let sql = `SELECT hl.*, s.specialist_name 
@@ -28,7 +29,7 @@ router.get('/:targetId', async (req, res) => {
         sql += ` ORDER BY hl.timestamp DESC`;
 
         const { rows } = await query(sql, params);
-        console.log(`[History] Found ${rows.length} records.`);
+        logger.info(`[History] Found ${rows.length} records.`);
         res.json(rows);
     } catch (err) {
         console.error('[History] Error:', err);

@@ -17,10 +17,22 @@ const settingsSchema = z.object({
     notifications: z.record(z.unknown()).optional(),
 }).passthrough();
 
+const { encrypt } = require('../utils/crypto');
+
 router.get('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
     try {
         const { rows } = await query('SELECT settings FROM system_settings WHERE id = 1');
-        res.json(rows[0].settings);
+        const settings = rows[0].settings;
+
+        // Mask passwords before sending to frontend
+        if (settings.ldap && settings.ldap.ldapPassword) {
+            settings.ldap.ldapPassword = '********';
+        }
+        if (settings.smtp && settings.smtp.smtpPassword) {
+            settings.smtp.smtpPassword = '********';
+        }
+
+        res.json(settings);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -52,11 +64,39 @@ router.put('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res)
     }
 
     try {
+        // Fetch current settings to keep existing passwords if masked value '********' is sent
+        const { rows } = await query('SELECT settings FROM system_settings WHERE id = 1');
+        const currentSettings = rows[0].settings;
+        const newSettings = parsed.data;
+
+        // Handle LDAP Password encryption
+        if (newSettings.ldap) {
+            if (newSettings.ldap.ldapPassword === '********') {
+                newSettings.ldap.ldapPassword = currentSettings.ldap?.ldapPassword || '';
+            } else if (newSettings.ldap.ldapPassword) {
+                newSettings.ldap.ldapPassword = encrypt(newSettings.ldap.ldapPassword);
+            }
+        }
+
+        // Handle SMTP Password encryption
+        if (newSettings.smtp) {
+            if (newSettings.smtp.smtpPassword === '********') {
+                newSettings.smtp.smtpPassword = currentSettings.smtp?.smtpPassword || '';
+            } else if (newSettings.smtp.smtpPassword) {
+                newSettings.smtp.smtpPassword = encrypt(newSettings.smtp.smtpPassword);
+            }
+        }
+
         const result = await query(
             'UPDATE system_settings SET settings = $1, updated_at = CURRENT_TIMESTAMP WHERE id = 1 RETURNING settings',
-            [parsed.data]
+            [newSettings]
         );
-        res.json(result.rows[0].settings);
+
+        const updatedSettings = result.rows[0].settings;
+        if (updatedSettings.ldap && updatedSettings.ldap.ldapPassword) updatedSettings.ldap.ldapPassword = '********';
+        if (updatedSettings.smtp && updatedSettings.smtp.smtpPassword) updatedSettings.smtp.smtpPassword = '********';
+
+        res.json(updatedSettings);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

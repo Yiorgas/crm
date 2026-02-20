@@ -1,8 +1,5 @@
-const { ROLES } = require('../config/constants'); // Ensure constants are imported or defined if missing. Actually constants usually in ../config/constants.js
-
-// Mock constants if file doesn't exist yet, but audit showed it likely does or we should check.
-// Checking audit trace... ROLES were used in routes/requests.js via ../config/constants.
-// So safe to require.
+const { ROLES } = require('../config/constants');
+const logger = require('../config/logger');
 
 let io;
 
@@ -13,7 +10,7 @@ const init = (socketIoInstance) => {
         const user = socket.user;
         if (!user) return; // Should be handled by middleware, but safety check.
 
-        console.log(`User connected: ${user.name} (${user.role})`);
+        logger.info(`User connected: ${user.name} (${user.role})`);
 
         // Join personal room
         socket.join(`user:${user.id}`);

@@ -47,6 +47,12 @@ class RequestService {
             await this._syncConsumables(client, newRequest.id, consumables);
             await logHistory(newRequest.id, 'request', specialist_id, 'Создание', `Заявка "${newRequest.request_theme}" создана.`);
 
+            // Persist notification to Database
+            await client.query(
+                `INSERT INTO notifications (message, type, specialist_id) VALUES ($1, $2, $3)`,
+                [`Новая заявка №${request_number}: ${request_theme}`, 'info', safeSpecId]
+            );
+
             await client.query('COMMIT');
 
             // Notify Admins & Specialists
@@ -133,6 +139,12 @@ class RequestService {
 
             const updated = result.rows[0];
             await logHistory(id, 'request', specialist_id, 'Изменение', `Данные заявки №${updated.request_number} обновлены.`);
+
+            // Persist notification to Database
+            await client.query(
+                `INSERT INTO notifications (message, type, specialist_id) VALUES ($1, $2, $3)`,
+                [`Обновлена заявка №${updated.request_number}`, 'info', p_spec]
+            );
 
             await client.query('COMMIT');
 
