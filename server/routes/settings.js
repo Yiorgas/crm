@@ -2,8 +2,20 @@ const express = require('express');
 const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
+const { z } = require('zod');
 
 const router = express.Router();
+
+// Zod schema for system settings validation
+// Permissive: the frontend sends the full settings object (read-modify-write pattern)
+// We validate it's a proper object with expected top-level keys but allow all nested content
+const settingsSchema = z.object({
+    guestVisibility: z.record(z.unknown()).optional(),
+    branding: z.record(z.unknown()).optional(),
+    ldap: z.record(z.unknown()).optional(),
+    smtp: z.record(z.unknown()).optional(),
+    notifications: z.record(z.unknown()).optional(),
+}).passthrough();
 
 router.get('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
     try {
@@ -31,11 +43,18 @@ router.get('/public', async (req, res) => {
 });
 
 router.put('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res) => {
-    const newSettings = req.body;
+    // Validate settings structure
+    const parsed = settingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+        const logger = require('../config/logger');
+        logger.error('Settings validation failed:', { errors: parsed.error.errors, bodyKeys: Object.keys(req.body) });
+        return res.status(400).json({ error: 'Invalid settings structure', details: parsed.error.errors });
+    }
+
     try {
         const result = await query(
             'UPDATE system_settings SET settings = $1, updated_at = CURRENT_TIMESTAMP WHERE id = 1 RETURNING settings',
-            [newSettings]
+            [parsed.data]
         );
         res.json(result.rows[0].settings);
     } catch (err) {
@@ -44,3 +63,4 @@ router.put('/', authenticateToken, authorizeRoles(ROLES.ADMIN), async (req, res)
 });
 
 module.exports = router;
+

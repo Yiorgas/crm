@@ -1,7 +1,8 @@
 const express = require('express');
 const { query } = require('../config/db');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 const { maintenanceSchema, validate } = require('../middleware/validation');
+const { ROLES } = require('../config/constants');
 
 const router = express.Router();
 
@@ -107,7 +108,7 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-router.post('/', validate(maintenanceSchema), async (req, res) => {
+router.post('/', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(maintenanceSchema), async (req, res) => {
     const {
         title, description, equipment_id, specialist_id,
         category_id, status, scheduled_date, completion_date,
@@ -129,7 +130,7 @@ router.post('/', validate(maintenanceSchema), async (req, res) => {
     }
 });
 
-router.put('/:id', validate(maintenanceSchema), async (req, res) => {
+router.put('/:id', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(maintenanceSchema), async (req, res) => {
     const { id } = req.params;
     const {
         title, description, equipment_id, specialist_id,
@@ -153,7 +154,7 @@ router.put('/:id', validate(maintenanceSchema), async (req, res) => {
     }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), async (req, res) => {
     const { id } = req.params;
     try {
         await query('UPDATE maintenance SET is_deleted = true WHERE id = $1', [id]);

@@ -4,19 +4,16 @@ import {
 
 export const API_BASE_URL = '/api';
 
+const isDev = import.meta.env.DEV;
+
 export const apiFetch = async <T>(endpoint: string, options?: RequestInit): Promise<T> => {
-    console.log(`[API] Requesting: ${endpoint}`);
+    if (isDev) console.log(`[API] Requesting: ${endpoint}`);
 
     // Token is now handled via HttpOnly Cookies
-    // const token = localStorage.getItem('authToken');
     const headers = {
         'Content-Type': 'application/json',
         ...options?.headers,
     } as Record<string, string>;
-
-    // if (token) {
-    //     headers['Authorization'] = `Bearer ${token}`;
-    // }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
@@ -26,19 +23,18 @@ export const apiFetch = async <T>(endpoint: string, options?: RequestInit): Prom
 
     if (response.status === 401 || response.status === 403) {
         // If unauthorized, clear local session data
-        // localStorage.removeItem('authToken'); // No longer used
         localStorage.removeItem('isAuthenticated');
         localStorage.removeItem('specialist');
     }
 
     if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error(`[API] Error on ${endpoint}:`, errorData.error);
+        if (isDev) console.error(`[API] Error on ${endpoint}:`, errorData.error);
         throw new Error(errorData.error || `API Error: ${response.statusText}`);
     }
 
     const data = await response.json();
-    console.log(`[API] Success on ${endpoint}`, data);
+    if (isDev) console.log(`[API] Success on ${endpoint}`);
     return data;
 };
 
@@ -95,8 +91,9 @@ export const _createHistoryLog = async (
                 linked_entity_type
             })
         });
-        console.log(`[History] Logged ${action} for ${target_type} ${target_id}`);
+        if (isDev) console.log(`[History] Logged ${action} for ${target_type} ${target_id}`);
     } catch (e) {
-        console.error('Failed to save history log to backend', e);
+        if (isDev) console.error('Failed to save history log to backend', e);
     }
 };
+

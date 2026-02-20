@@ -19,10 +19,10 @@ const init = (socketIoInstance) => {
         socket.join(`user:${user.id}`);
 
         // Join role-based rooms
-        if (user.role === 'Администратор' || user.role === 'Руководитель') {
+        if (user.role === ROLES.ADMIN || user.role === ROLES.MANAGER) {
             socket.join('admin_dashboard');
         }
-        if (user.role === 'Специалист') {
+        if (user.role === ROLES.SPEC) {
             socket.join('specialist_dashboard');
         }
 

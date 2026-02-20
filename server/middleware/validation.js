@@ -75,7 +75,7 @@ const specialistSchema = z.object({
     specialist_email: z.string().email().optional().or(z.literal('')),
     specialist_phone: z.string().max(50).optional(),
     specialist_position: z.string().max(100).optional(),
-    specialist_role: z.enum(['Администратор', 'Менеджер', 'Специалист']).optional(),
+    specialist_role: z.enum(['Администратор', 'Специалист', 'Руководитель', 'Гость']).optional(),
     password: z.string().min(4).optional()
 });
 

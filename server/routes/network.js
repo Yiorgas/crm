@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool, query } = require('../config/db');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, authorizeRoles } = require('../middleware/auth');
+const { ROLES } = require('../config/constants');
 
 const router = express.Router();
 
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
     }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', authorizeRoles(ROLES.ADMIN, ROLES.SPEC), async (req, res) => {
     try {
         await networkService.saveMap(req.body);
         res.json({ success: true });

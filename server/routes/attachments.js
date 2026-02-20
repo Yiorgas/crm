@@ -3,8 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const { query } = require('../config/db');
 const upload = require('../middleware/upload');
+const { authenticateToken } = require('../middleware/auth');
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 router.post('/upload', upload.single('file'), async (req, res) => {
     const { requestId } = req.body;
@@ -31,12 +34,18 @@ router.delete('/:id', async (req, res) => {
         const { rows } = await query('SELECT attachment_url FROM request_attachments WHERE id = $1', [id]);
 
         if (rows.length > 0) {
-            const fileName = rows[0].attachment_url.split('/').pop();
-            const filePath = path.resolve(__dirname, '../../uploads', fileName);
+            const fileName = path.basename(rows[0].attachment_url); // path.basename is safe against traversal
+            const uploadsDir = path.resolve(__dirname, '../../uploads');
+            const filePath = path.resolve(uploadsDir, fileName);
 
-            // 2. Delete from filesystem (async)
+            // Prevent path traversal: ensure resolved path stays within uploads
+            if (!filePath.startsWith(uploadsDir)) {
+                return res.status(400).json({ error: 'Invalid file path' });
+            }
+
+            // Delete from filesystem (async)
             fs.unlink(filePath, (err) => {
-                if (err) console.error(`Failed to delete file: ${filePath}`, err);
+                if (err && err.code !== 'ENOENT') console.error(`Failed to delete file: ${filePath}`, err);
             });
         }
 

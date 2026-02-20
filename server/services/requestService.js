@@ -20,9 +20,20 @@ class RequestService {
         try {
             await client.query('BEGIN');
 
-            const countRes = await client.query('SELECT count(*) FROM requests');
-            const nextNum = parseInt(countRes.rows[0].count) + 1;
-            const request_number = `2025-${String(nextNum).padStart(3, '0')}`;
+            const year = new Date().getFullYear();
+            const prefix = `${year}-`;
+            const maxRes = await client.query(
+                `SELECT request_number FROM requests 
+                 WHERE request_number LIKE $1 
+                 ORDER BY request_number DESC LIMIT 1`,
+                [`${prefix}%`]
+            );
+            let nextNum = 1;
+            if (maxRes.rows.length > 0) {
+                const lastNum = parseInt(maxRes.rows[0].request_number.replace(prefix, ''), 10);
+                nextNum = (isNaN(lastNum) ? 0 : lastNum) + 1;
+            }
+            const request_number = `${prefix}${String(nextNum).padStart(3, '0')}`;
 
             const result = await client.query(
                 `INSERT INTO requests (
@@ -36,7 +47,6 @@ class RequestService {
             await this._syncConsumables(client, newRequest.id, consumables);
             await logHistory(newRequest.id, 'request', specialist_id, 'Создание', `Заявка "${newRequest.request_theme}" создана.`);
 
-            await client.query('COMMIT');
             await client.query('COMMIT');
 
             // Notify Admins & Specialists
@@ -262,6 +272,8 @@ class RequestService {
     async bulkStatusUpdate(ids, statusId) {
         const client = await pool.connect();
         try {
+            await client.query('BEGIN');
+
             // 1. Get the name of the target status to know if we are closing or reopening
             const { rows: statusRows } = await client.query('SELECT name FROM request_statuses WHERE id = $1', [statusId]);
             if (statusRows.length === 0) throw new Error('Status not found');
@@ -281,7 +293,11 @@ class RequestService {
 
             const result = await client.query(updateSql, [statusId, ids]);
 
+            await client.query('COMMIT');
             return { success: true, count: ids.length };
+        } catch (err) {
+            await client.query('ROLLBACK');
+            throw err;
         } finally {
             client.release();
         }

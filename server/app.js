@@ -1,12 +1,20 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const helmet = require('helmet');
 const { initSettings } = require('./config/db');
 const corsOptions = require('./config/cors');
 const loggerMiddleware = require('./middleware/logger');
 const logger = require('./config/logger');
 
 const app = express();
+
+// Security Headers
+app.use(helmet({
+    contentSecurityPolicy: false, // Disabled for SPA compatibility
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' } // frontend :3000 → backend :5000
+}));
 
 // Middleware
 app.use(cors(corsOptions));

@@ -73,12 +73,14 @@ export function ResourceTable<T extends { id: string, [key: string]: any }>({
     if (isLoading) {
         return (
             <div className="hidden md:block overflow-x-auto max-h-[70vh]">
-                <TableSkeletonLoader
-                    columns={columns}
-                    rows={10}
-                    showCheckboxes={showCheckboxes && !isGuest}
-                    showActions={!isGuest}
-                />
+                <table className="min-w-full"><tbody>
+                    <TableSkeletonLoader
+                        columns={columns}
+                        rows={10}
+                        showCheckboxes={showCheckboxes && !isGuest}
+                        showActions={!isGuest}
+                    />
+                </tbody></table>
             </div>
         );
     }

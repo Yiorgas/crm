@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const { pool, query } = require('../config/db');
 const upload = require('../middleware/upload');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 const { instructionSchema, validate } = require('../middleware/validation');
+const { ROLES } = require('../config/constants');
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ router.get('/:id/screenshots', async (req, res) => {
     }
 });
 
-router.post('/', validate(instructionSchema), async (req, res) => {
+router.post('/', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(instructionSchema), async (req, res) => {
     try {
         if (!req.body.instruction_title) return res.status(400).json({ error: 'Title is required' });
         const newInstruction = await instructionService.create(req.body);
@@ -40,7 +41,7 @@ router.post('/', validate(instructionSchema), async (req, res) => {
     }
 });
 
-router.put('/:id', validate(instructionSchema), async (req, res) => {
+router.put('/:id', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), validate(instructionSchema), async (req, res) => {
     try {
         if (!req.body.instruction_title) return res.status(400).json({ error: 'Title is required' });
         const updatedInstruction = await instructionService.update(req.params.id, req.body);
@@ -51,7 +52,7 @@ router.put('/:id', validate(instructionSchema), async (req, res) => {
     }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), async (req, res) => {
     try {
         await instructionService.delete(req.params.id);
         res.json({ success: true });
