@@ -9,7 +9,8 @@ const SECRET_KEY = JWT_SECRET;
 
 const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
-    const token = (authHeader && authHeader.split(' ')[1]) || req.query.token || req.cookies.authToken;
+    // Strict Clean: Only Header or Cookie
+    const token = (authHeader && authHeader.split(' ')[1]) || req.cookies.authToken;
 
     if (!token) return res.sendStatus(401);
 

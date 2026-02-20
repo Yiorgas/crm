@@ -3,8 +3,8 @@ const cors = require('cors');
 const path = require('path');
 const { initSettings } = require('./config/db');
 const corsOptions = require('./config/cors');
-const { setupConsoleOverride } = require('./utils/logger');
-setupConsoleOverride();
+const loggerMiddleware = require('./middleware/logger');
+const logger = require('./config/logger');
 
 const app = express();
 
@@ -13,6 +13,7 @@ app.use(cors(corsOptions));
 const cookieParser = require('cookie-parser');
 app.use(express.json());
 app.use(cookieParser());
+app.use(loggerMiddleware);
 
 // Static Files
 // Serve uploads from root/uploads. 
@@ -43,11 +44,11 @@ app.use('/api/logs', require('./routes/logs'));
 app.use('/api', require('./routes/analytics'));
 
 // Initialize DB Settings
-initSettings().catch(err => console.error('Failed to init settings:', err));
+initSettings().catch(err => logger.error('Failed to init settings:', err));
 
 // Error Handling
 app.use((err, req, res, next) => {
-    console.error(err.stack);
+    logger.error(err.stack);
     res.status(500).json({ error: 'Internal Server Error', details: err.message });
 });
 

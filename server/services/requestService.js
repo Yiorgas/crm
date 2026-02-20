@@ -37,7 +37,11 @@ class RequestService {
             await logHistory(newRequest.id, 'request', specialist_id, 'Создание', `Заявка "${newRequest.request_theme}" создана.`);
 
             await client.query('COMMIT');
+            await client.query('COMMIT');
+
+            // Notify Admins & Specialists
             emitEvent('request_created', newRequest);
+
             return newRequest;
 
         } catch (err) {
@@ -121,7 +125,28 @@ class RequestService {
             await logHistory(id, 'request', specialist_id, 'Изменение', `Данные заявки №${updated.request_number} обновлены.`);
 
             await client.query('COMMIT');
+
+            // Notify Admins & Specialists
             emitEvent('request_updated', result.rows[0]);
+
+            // Notify Initiator personally (if they are online)
+            if (updated.initiator_id) {
+                // We need to know the initiator's USER ID if they are a system user. 
+                // But initiators might just be a record? 
+                // Wait, initiators table has no login. They use 'specialists' table for login?
+                // Schema check: requests.initiator_id -> initiators table.
+                // specialists table has login. 
+                // Does an initiator have a login? 
+                // initiators table: id, name, email, phone... no login.
+                // So initiators don't log in? Or are they linked to specialists?
+                // The app seems to be for specialists.
+                // But: 'specialist_role' enum has 'Гость'.
+                // If a user logs in as a Guest, are they an Initiator?
+                // If so, we need to map Initiator ID to User ID?
+                // Or maybe the frontend subscribes to the request ID? 
+                // For now, let's keep broadcasting to admin/specialist rooms (default behavior of emitEvent now).
+            }
+
             return result.rows[0];
 
         } catch (err) {
