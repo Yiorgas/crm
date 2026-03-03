@@ -66,7 +66,6 @@ const MaintenanceCalendar: React.FC<MaintenanceCalendarProps> = ({ tasks, onTask
 
     const today = new Date();
 
-    // Memoize the day tasks map for the month view
     const { calendarDays, dayTasksMap } = React.useMemo(() => {
         if (viewMode !== 'month') return { calendarDays: [], dayTasksMap: [] };
         
@@ -80,7 +79,6 @@ const MaintenanceCalendar: React.FC<MaintenanceCalendarProps> = ({ tasks, onTask
         return { calendarDays: days, dayTasksMap: projectedTasks };
     }, [currentDate, tasks, viewMode]);
 
-    // Memoize the year tasks for year view
     const yearTasks = React.useMemo(() => {
         if (viewMode !== 'year') return [];
         const yearStart = startOfYear(currentDate);
