@@ -14,14 +14,14 @@ const DIRECTORY_TABLES = [
 
 router.get('/', async (req, res) => {
     try {
-        const results = {};
-        for (const table of DIRECTORY_TABLES) {
-            const { rows } = await query(`SELECT * FROM ${table} ORDER BY name`);
-            // Convert table names to frontend camelCase keys
-            const key = table.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
-            results[key] = rows;
-        }
-        res.json(results);
+        const entries = await Promise.all(
+            DIRECTORY_TABLES.map(async (table) => {
+                const { rows } = await query(`SELECT * FROM ${table} ORDER BY name`);
+                const key = table.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
+                return [key, rows];
+            })
+        );
+        res.json(Object.fromEntries(entries));
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Failed to fetch directories' });

@@ -1,5 +1,6 @@
 const { Pool } = require('pg');
 require('dotenv').config();
+const logger = require('./logger');
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL
@@ -66,10 +67,10 @@ const initSettings = async () => {
                 }
             };
             await query('INSERT INTO system_settings (id, settings) VALUES (1, $1)', [defaultSettings]);
-            console.log('Default system settings initialized');
+            logger.info('Default system settings initialized');
         }
     } catch (err) {
-        console.error('Failed to initialize settings table:', err);
+        logger.error('Failed to initialize settings table:', err);
     }
 };
 

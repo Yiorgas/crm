@@ -175,10 +175,19 @@ export const useRequestsLogic = (layoutRef: React.RefObject<ResourcePageLayoutRe
         }
     };
 
-    const handleSaveSuccess = () => {
-        closeModal();
+    const handleSaveSuccess = async (savedItemId?: string) => {
         layoutRef.current?.refreshData();
         refreshConsumables();
+        if (savedItemId) {
+            try {
+                const detailed = await api.getRequestById(savedItemId);
+                openModal('view', detailed);
+            } catch {
+                closeModal();
+            }
+        } else {
+            closeModal();
+        }
     };
 
     const handleSaveRequest = async (formData: FormRequestItem, oldData: FormRequestItem | null, selectedConsumables: { consumable_id: string; quantity: number }[]) => {
@@ -235,7 +244,7 @@ export const useRequestsLogic = (layoutRef: React.RefObject<ResourcePageLayoutRe
                 await api.updateRequest(updatedRequestData, consumablesPayload);
                 addToast('Заявка успешно обновлена!', 'success');
             }
-            handleSaveSuccess();
+            handleSaveSuccess(formData.id);
         } catch (error: any) {
             console.warn("Validation warning during request save:", error.message);
             throw error;

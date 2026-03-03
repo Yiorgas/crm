@@ -97,6 +97,10 @@ CREATE TABLE initiators (
     initiator_updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Partial unique index for AD sync UPSERT (only active initiators)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_initiators_email_active
+    ON initiators (initiator_email) WHERE is_deleted = false;
+
 CREATE TABLE specialists (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     specialist_name VARCHAR(100) NOT NULL,

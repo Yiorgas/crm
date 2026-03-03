@@ -4,7 +4,6 @@ import { DetailedRequestItem, RawRequestItem, RequestStatus, PaginatedResponse, 
 import { formatDateForApi, parseDate } from '../../utils/helpers';
 import { populateRequest } from './populators';
 import { createNotification } from './notifications.api';
-import { processConsumableUsage } from './consumables.api';
 
 // ... (resolveClosingDate remains same)
 // resolveClosingDate removed

@@ -240,7 +240,10 @@ class RequestService {
             );
             const stockMap = new Map(lockedStock.map(r => [r.id, r]));
 
-            // 3. Calculate deltas
+            // 3. Calculate deltas and validate stock sufficiency
+            const deltaIds = [];
+            const deltaValues = [];
+
             for (const id of allIds) {
                 const oldQty = existingMap.get(id) || 0;
                 const newQty = newMap.get(id) || 0;
@@ -256,25 +259,40 @@ class RequestService {
                     }
                 }
 
-                // 4. Update Stock
                 if (delta !== 0) {
-                    await client.query(
-                        'UPDATE consumables SET consumable_quantity = consumable_quantity + $1, consumable_last_update_at = CURRENT_TIMESTAMP WHERE id = $2',
-                        [delta, id]
-                    );
+                    deltaIds.push(id);
+                    deltaValues.push(delta);
                 }
+            }
+
+            // 4. Bulk Update Stock (single query)
+            if (deltaIds.length > 0) {
+                await client.query(
+                    `UPDATE consumables AS c SET
+                        consumable_quantity = c.consumable_quantity + v.delta,
+                        consumable_last_update_at = CURRENT_TIMESTAMP
+                    FROM unnest($1::uuid[], $2::int[]) AS v(id, delta)
+                    WHERE c.id = v.id`,
+                    [deltaIds, deltaValues]
+                );
             }
         }
 
-        // 5. Update link table
+        // 5. Update link table (bulk insert)
         await client.query('DELETE FROM request_consumables WHERE request_id = $1', [requestId]);
-        for (const item of consumables) {
-            if (item.quantity > 0) {
-                await client.query(
-                    'INSERT INTO request_consumables (request_id, consumable_id, quantity_used) VALUES ($1, $2, $3)',
-                    [requestId, item.consumable_id, item.quantity]
-                );
-            }
+        const toInsert = consumables.filter(item => item.quantity > 0);
+        if (toInsert.length > 0) {
+            const values = [];
+            const params = [];
+            toInsert.forEach((item, i) => {
+                const offset = i * 3;
+                values.push(`($${offset + 1}, $${offset + 2}, $${offset + 3})`);
+                params.push(requestId, item.consumable_id, item.quantity);
+            });
+            await client.query(
+                `INSERT INTO request_consumables (request_id, consumable_id, quantity_used) VALUES ${values.join(', ')}`,
+                params
+            );
         }
     }
 

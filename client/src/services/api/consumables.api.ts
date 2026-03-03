@@ -107,12 +107,3 @@ export const restoreConsumables = async (ids: string[]) => {
     await Promise.all(promises);
     return { success: true, count: ids.length };
 };
-
-/**
- * Logic for deducting or returning consumables to stock
- * is now handled by the backend during request creation/update.
- * This function is kept as a stub or can be removed if not used elsewhere.
- */
-export const processConsumableUsage = (requestId: string, newUsage: { consumable_id: string; quantity: number }[]) => {
-    console.log('Consumable usage is now synced via backend.');
-};

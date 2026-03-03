@@ -79,9 +79,18 @@ export const useConsumablesLogic = (layoutRef: React.RefObject<ResourcePageLayou
         }
     };
 
-    const handleSaveSuccess = () => {
-        handleCloseModal();
+    const handleSaveSuccess = async (savedItemId?: string) => {
         layoutRef.current?.refreshData();
+        if (savedItemId) {
+            try {
+                const refreshed = await api.getConsumableById(savedItemId);
+                setModalState({ mode: 'view', currentItem: refreshed });
+            } catch {
+                handleCloseModal();
+            }
+        } else {
+            handleCloseModal();
+        }
     };
 
     const handleSaveConsumable = async (formData: ConsumableItem) => {
@@ -91,6 +100,7 @@ export const useConsumablesLogic = (layoutRef: React.RefObject<ResourcePageLayou
 
         try {
             let message = '';
+            let savedId = '';
             const currentUserId = specialist?.id || '';
 
             if (modalState.mode === 'new') {
@@ -103,8 +113,9 @@ export const useConsumablesLogic = (layoutRef: React.RefObject<ResourcePageLayou
                     location_id: formData.location_id,
                     consumable_last_update_at: formatDateForApi(new Date(), false) || '',
                 };
-                await api.createConsumable(newConsumableData as any, currentUserId);
+                const created = await api.createConsumable(newConsumableData as any, currentUserId);
                 message = 'Расходник успешно создан!';
+                savedId = created.id;
             } else {
                 const updatedData: Partial<ConsumableItem> & { id: string } = {
                     id: formData.id,
@@ -118,9 +129,10 @@ export const useConsumablesLogic = (layoutRef: React.RefObject<ResourcePageLayou
                 };
                 await api.updateConsumable(updatedData, currentUserId);
                 message = 'Расходник успешно обновлен!';
+                savedId = formData.id;
             }
             addToast(message, 'success');
-            handleSaveSuccess();
+            handleSaveSuccess(savedId);
         } catch (error: any) {
             console.warn("Validation warning during consumable save:", error.message);
             throw error;

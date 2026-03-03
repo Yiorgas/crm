@@ -64,20 +64,33 @@ export const useInitiatorsLogic = (layoutRef: React.RefObject<ResourcePageLayout
         setModalState({ mode: null, currentItem: null });
     };
 
-    const handleSaveSuccess = () => {
-        handleCloseModal();
+    const handleSaveSuccess = async (savedItemId?: string) => {
         layoutRef.current?.refreshData();
+        if (savedItemId) {
+            try {
+                const refreshed = await api.getInitiatorById(savedItemId);
+                setModalState({ mode: 'view', currentItem: refreshed });
+            } catch {
+                handleCloseModal();
+            }
+        } else {
+            handleCloseModal();
+        }
     };
 
     const handleSaveInitiator = async (formData: InitiatorItem) => {
         try {
+            let savedId = '';
             if (modalState.mode === 'new') {
-                await api.createInitiator(formData);
+                const created = await api.createInitiator(formData);
                 addToast('Инициатор создан', 'success');
+                savedId = created.id;
             } else {
                 await api.updateInitiator({ id: modalState.currentItem!.id, ...formData });
                 addToast('Инициатор обновлен', 'success');
+                savedId = modalState.currentItem!.id;
             }
+            handleSaveSuccess(savedId);
         } catch (error: any) {
             console.warn("Validation warning during initiator save:", error.message);
             addToast(error.message || 'Ошибка сохранения', 'error');

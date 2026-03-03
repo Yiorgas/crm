@@ -58,37 +58,50 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
                 let updated = 0;
                 let skipped = 0;
 
+                // Filter valid users (must have email, no errors)
+                const validUsers = [];
                 for (const user of adUsers) {
                     if (user._error) {
                         console.warn('AD Sync Warning:', user._error);
                         continue;
                     }
-
                     if (!user.email) {
                         skipped++;
                         continue;
                     }
+                    validUsers.push(user);
+                }
 
-                    const { rows: existing } = await query('SELECT id FROM initiators WHERE initiator_email = $1 AND is_deleted = false', [user.email]);
+                // Bulk UPSERT all valid users in a single query
+                if (validUsers.length > 0) {
+                    const values = [];
+                    const params = [];
+                    validUsers.forEach((user, i) => {
+                        const o = i * 7;
+                        values.push(`($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5}, $${o + 6}, $${o + 7})`);
+                        params.push(user.name, user.email, user.phone, user.department, user.position, user.city, user.location);
+                    });
 
-                    if (existing.length > 0) {
-                        await query(
-                            `UPDATE initiators SET 
-                initiator_name = $1, initiator_phone = $2, initiator_department = $3, 
-                initiator_position = $4, initiator_city = $5, initiator_location = $6
-              WHERE id = $7`,
-                            [user.name, user.phone, user.department, user.position, user.city, user.location, existing[0].id]
-                        );
-                        updated++;
-                    } else {
-                        await query(
-                            `INSERT INTO initiators (
-                initiator_name, initiator_email, initiator_phone, initiator_department, 
-                initiator_position, initiator_city, initiator_location, is_deleted
-              ) VALUES ($1, $2, $3, $4, $5, $6, $7, false)`,
-                            [user.name, user.email, user.phone, user.department, user.position, user.city, user.location]
-                        );
-                        created++;
+                    const { rows } = await query(
+                        `INSERT INTO initiators (
+                            initiator_name, initiator_email, initiator_phone, initiator_department,
+                            initiator_position, initiator_city, initiator_location
+                        ) VALUES ${values.join(', ')}
+                        ON CONFLICT (initiator_email) WHERE is_deleted = false DO UPDATE SET
+                            initiator_name = EXCLUDED.initiator_name,
+                            initiator_phone = EXCLUDED.initiator_phone,
+                            initiator_department = EXCLUDED.initiator_department,
+                            initiator_position = EXCLUDED.initiator_position,
+                            initiator_city = EXCLUDED.initiator_city,
+                            initiator_location = EXCLUDED.initiator_location
+                        RETURNING xmax`,
+                        params
+                    );
+
+                    // xmax = 0 means a fresh INSERT, xmax > 0 means an UPDATE (conflict)
+                    for (const row of rows) {
+                        if (parseInt(row.xmax) === 0) created++;
+                        else updated++;
                     }
                 }
 

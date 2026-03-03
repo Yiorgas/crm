@@ -98,12 +98,25 @@ export const useMaintenanceLogic = (layoutRef: React.RefObject<ResourcePageLayou
         }
     };
 
-    const handleSaveSuccess = () => {
-        handleCloseModal();
+    const handleSaveSuccess = async (savedItemId?: string) => {
         if (viewMode === 'list') {
             layoutRef.current?.refreshData();
         } else {
             fetchCalendarData();
+        }
+        if (savedItemId) {
+            try {
+                const refreshed = await api.getMaintenanceTaskById(savedItemId);
+                if (refreshed) {
+                    openViewModal(refreshed);
+                } else {
+                    handleCloseModal();
+                }
+            } catch {
+                handleCloseModal();
+            }
+        } else {
+            handleCloseModal();
         }
     };
 
@@ -204,9 +217,12 @@ export const useMaintenanceLogic = (layoutRef: React.RefObject<ResourcePageLayou
                 recurrence_end_date: recurrenceEnd
             };
 
+            let savedId: string | undefined;
+
             if (modalState.mode === 'new') {
-                await api.createMaintenanceTask(payload);
+                const created = await api.createMaintenanceTask(payload);
                 addToast('Задача успешно создана!', 'success');
+                savedId = created?.id;
             }
             else if (modalState.mode === 'edit') {
                 if (modalState.editScope === 'single' && formData.id.startsWith('virtual_')) {
@@ -218,12 +234,13 @@ export const useMaintenanceLogic = (layoutRef: React.RefObject<ResourcePageLayou
                         parentId = idWithoutPrefix.substring(0, dateIndex);
                     }
 
-                    await api.createMaintenanceTask({
+                    const created = await api.createMaintenanceTask({
                         ...payload,
                         original_task_id: parentId,
                         recurrence_type: RecurrenceType.None
                     });
                     addToast('Создано исключение из серии!', 'success');
+                    savedId = created?.id;
                 } else {
                     if (modalState.editScope === 'series' && pendingEditTask && pendingEditTask.id.startsWith('virtual_')) {
                         const newStartDate = parseDate(payload.scheduled_date);
@@ -234,14 +251,16 @@ export const useMaintenanceLogic = (layoutRef: React.RefObject<ResourcePageLayou
                                 recurrence_end_date: formatDateForApi(cutOffDate, false)
                             });
 
-                            await api.createMaintenanceTask(payload);
+                            const created = await api.createMaintenanceTask(payload);
                             addToast('Серия разделена! Изменения применены к будущим событиям.', 'success');
+                            savedId = created?.id;
                         }
                     } else {
                         await api.updateMaintenanceTask({
                             id: formData.id,
                             ...payload
                         });
+                        savedId = formData.id;
 
                         if (modalState.editScope === 'series') {
                             addToast('Серия задач обновлена!', 'success');
@@ -251,7 +270,7 @@ export const useMaintenanceLogic = (layoutRef: React.RefObject<ResourcePageLayou
                     }
                 }
             }
-            handleSaveSuccess();
+            handleSaveSuccess(savedId);
         } catch (error: any) {
             console.warn("Validation warning during maintenance task save:", error.message);
             throw error;

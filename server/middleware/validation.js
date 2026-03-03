@@ -2,18 +2,20 @@ const { z } = require('zod');
 
 const requestSchema = z.object({
     request_theme: z.string().min(3).max(255),
-    request_description: z.string().optional(),
+    request_description: z.string().nullable().optional(),
     initiator_id: z.string().uuid(),
     specialist_id: z.string().uuid().nullable().optional(),
     category_id: z.string().uuid(),
     priority_id: z.string().uuid(),
     status_id: z.string().uuid(),
+    request_created_at: z.string().nullable().optional(),
+    request_closed_at: z.string().nullable().optional(),
     consumables: z.array(z.object({
         consumable_id: z.string().uuid(),
-        quantity: z.number().int().positive(),
+        quantity: z.number().int().min(0),
         unit: z.string().optional()
     })).optional()
-});
+}).passthrough();
 
 const equipmentSchema = z.object({
     equipment_name: z.string().min(2).max(255),
@@ -84,6 +86,8 @@ const validate = (schema) => (req, res, next) => {
         schema.parse(req.body);
         next();
     } catch (err) {
+        console.error('[Validation] Failed for body:', JSON.stringify(req.body));
+        console.error('[Validation] Errors:', JSON.stringify(err.errors));
         res.status(400).json({ error: 'Validation failed', details: err.errors });
     }
 };

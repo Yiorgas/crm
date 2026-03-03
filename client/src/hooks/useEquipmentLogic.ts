@@ -130,9 +130,18 @@ export const useEquipmentLogic = (layoutRef: React.RefObject<ResourcePageLayoutR
         }
     };
 
-    const handleSaveSuccess = () => {
-        handleCloseModal();
+    const handleSaveSuccess = async (savedItemId?: string) => {
         layoutRef.current?.refreshData();
+        if (savedItemId) {
+            try {
+                const refreshed = await api.getAssetById(savedItemId);
+                openModal('view', refreshed);
+            } catch {
+                handleCloseModal();
+            }
+        } else {
+            handleCloseModal();
+        }
     };
 
     const getPersonDetails = (id: string | null, name: string) => {
@@ -176,7 +185,7 @@ export const useEquipmentLogic = (layoutRef: React.RefObject<ResourcePageLayoutR
                         date: new Date(),
                     });
                 } else {
-                    handleSaveSuccess();
+                    handleSaveSuccess(savedAsset.id);
                 }
             } else {
                 const updatedAssetData: Partial<RawEquipmentItem> & { id: string } = {
@@ -205,7 +214,7 @@ export const useEquipmentLogic = (layoutRef: React.RefObject<ResourcePageLayoutR
                         date: new Date(),
                     });
                 } else {
-                    handleSaveSuccess();
+                    handleSaveSuccess(formData.id);
                 }
             }
         } catch (error: any) {

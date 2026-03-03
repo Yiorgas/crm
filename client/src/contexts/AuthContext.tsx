@@ -5,7 +5,7 @@ import { hexToHsl } from '../utils/helpers';
 import * as api from '../services/api';
 import { apiFetch } from '../services/api/client';
 
-// Default visibility for Guests. True means visible.
+/** Default page visibility rules for Guest role. `true` = visible. */
 const defaultGuestVisibility: Record<string, boolean> = {
     '/': true, '/requests': false, '/equipment': false, '/consumables': false,
     '/reports': false, '/initiators': false, '/instructions': true, '/settings': false,
