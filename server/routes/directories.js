@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
+const crypto = require('crypto');
 
 const router = express.Router();
 
@@ -9,7 +10,7 @@ const DIRECTORY_TABLES = [
     'request_categories', 'request_statuses', 'request_priorities',
     'equipment_types', 'equipment_statuses', 'locations',
     'consumable_types', 'consumable_statuses', 'instruction_categories',
-    'instruction_statuses', 'maintenance_categories'
+    'instruction_statuses', 'maintenance_categories', 'network_map_categories'
 ];
 
 router.get('/', async (req, res) => {
@@ -48,10 +49,19 @@ router.post('/:table', authenticateToken, authorizeRoles(ROLES.ADMIN), async (re
     if (!DIRECTORY_TABLES.includes(table)) return res.status(400).json({ error: 'Invalid table' });
 
     try {
-        const result = await query(
-            `INSERT INTO ${table} (name, color) VALUES ($1, $2) RETURNING *`,
-            [name, color]
-        );
+        let result;
+        if (table === 'network_map_categories') {
+            const slug = `category_${crypto.randomBytes(4).toString('hex')}`;
+            result = await query(
+                `INSERT INTO ${table} (name, color, slug) VALUES ($1, $2, $3) RETURNING *`,
+                [name, color, slug]
+            );
+        } else {
+            result = await query(
+                `INSERT INTO ${table} (name, color) VALUES ($1, $2) RETURNING *`,
+                [name, color]
+            );
+        }
         res.status(201).json(result.rows[0]);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -79,6 +89,12 @@ router.delete('/:table/:id', authenticateToken, authorizeRoles(ROLES.ADMIN), asy
     if (!DIRECTORY_TABLES.includes(table)) return res.status(400).json({ error: 'Invalid table' });
 
     try {
+        if (table === 'network_map_categories') {
+            const { rows } = await query(`SELECT is_system FROM ${table} WHERE id = $1`, [id]);
+            if (rows.length && rows[0].is_system) {
+                return res.status(403).json({ error: 'Cannot delete system categories' });
+            }
+        }
         await query(`DELETE FROM ${table} WHERE id = $1`, [id]);
         res.json({ success: true });
     } catch (err) {

@@ -14,6 +14,7 @@ const TABLE_MAP: Record<string, string> = {
     instructionCategories: 'instruction_categories',
     instructionStatuses: 'instruction_statuses',
     maintenanceCategories: 'maintenance_categories',
+    networkMapCategories: 'network_map_categories',
 };
 
 export type DirectoryName = keyof typeof TABLE_MAP;

@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { NetworkMapState, MapElement, Connection } from '../../types/networkMapTypes';
-import { LIBRARY_ITEMS } from '../../data/networkMapData';
+import { NetworkMapState, MapElement, Connection, LibraryItem } from '../../types/networkMapTypes';
 import DynamicIcon from '../icons';
 import { useNetworkMapCanvasLogic } from '../../hooks/useNetworkMapCanvasLogic';
 import { generateSmoothPath } from '../../utils/networkMapUtils';
 
 interface CanvasProps {
     state: NetworkMapState;
+    libraryItems: LibraryItem[];
     transform: { x: number; y: number; k: number };
     setTransform: (t: { x: number; y: number; k: number }) => void;
     onDrop: (e: React.DragEvent, x: number, y: number) => void;
@@ -41,7 +41,7 @@ const CORNER_RADIUS = 16; // Radius for smoothing corners
 const NetworkMapCanvas: React.FC<CanvasProps> = (props) => {
     const {
         state, transform, selectedElementIds, selectedConnectionId,
-        connectionSourceId, highlightedChain
+        connectionSourceId, highlightedChain, libraryItems
     } = props;
 
     const {
@@ -62,38 +62,52 @@ const NetworkMapCanvas: React.FC<CanvasProps> = (props) => {
 
     const getIcon = (type: string) => {
         const customIcon = state.customIcons.find(ci => ci.id === type);
-        if (customIcon) return { type: 'custom', data: customIcon.dataUrl };
-        const item = LIBRARY_ITEMS.find(i => i.type === type);
+        if (customIcon) return { type: 'custom', url: customIcon.dataUrl };
+        const item = libraryItems.find(i => i.type === type);
+        if (item?.customIconUrl) return { type: 'custom', data: item.customIconUrl };
         return { type: 'standard', data: item?.icon || 'StopIcon' };
     };
 
     const NormalizedIcon = ({ type, width, height, color }: { type: string, width: number, height: number, color?: string }) => {
         const iconInfo = getIcon(type);
-        const iconColor = color || '#9CA3AF';
+        // Standard icons always need a color, custom icons only tint if color is explicitly set
+        const stdColor = color || '#9CA3AF';
 
         return (
             <foreignObject width={width} height={height} style={{ pointerEvents: 'none' }}>
                 <div className="w-full h-full flex items-center justify-center p-1">
                     {iconInfo.type === 'custom' ? (
-                        <div
-                            style={{
-                                width: '100%',
-                                height: '100%',
-                                backgroundColor: iconColor,
-                                WebkitMaskImage: `url(${iconInfo.data})`,
-                                maskImage: `url(${iconInfo.data})`,
-                                WebkitMaskSize: 'contain',
-                                maskSize: 'contain',
-                                WebkitMaskRepeat: 'no-repeat',
-                                maskRepeat: 'no-repeat',
-                                WebkitMaskPosition: 'center',
-                                maskPosition: 'center',
-                            }}
-                        />
+                        <div className="relative w-full h-full">
+                            {/* Base image preserving all original colors and details */}
+                            <img
+                                src={iconInfo.data}
+                                alt=""
+                                className="w-full h-full object-contain"
+                            />
+                            {/* Color overlay that preserves luminosity (shadows/highlights) using mix-blend-mode */}
+                            {color && (
+                                <div
+                                    style={{
+                                        position: 'absolute',
+                                        inset: 0,
+                                        backgroundColor: color,
+                                        mixBlendMode: 'color', // Tints the image hue/sat without blowing out lightness
+                                        WebkitMaskImage: `url(${iconInfo.data})`,
+                                        maskImage: `url(${iconInfo.data})`,
+                                        WebkitMaskSize: 'contain',
+                                        maskSize: 'contain',
+                                        WebkitMaskRepeat: 'no-repeat',
+                                        maskRepeat: 'no-repeat',
+                                        WebkitMaskPosition: 'center',
+                                        maskPosition: 'center',
+                                    }}
+                                />
+                            )}
+                        </div>
                     ) : (
                         <DynamicIcon
                             name={iconInfo.data as any}
-                            style={{ width: '100%', height: '100%', color: iconColor }}
+                            style={{ width: '100%', height: '100%', color: stdColor }}
                         />
                     )}
                 </div>

@@ -1,7 +1,6 @@
 
 import * as React from 'react';
 import { NetworkMapState, MapElement, Connection, LibraryItem, CustomIcon } from '../types/networkMapTypes';
-import { LIBRARY_ITEMS } from '../data/networkMapData';
 import { loadMap, saveMap } from '../services/api/networkMapService';
 
 /** Generate a v4 UUID that works in non-secure (HTTP) contexts */
@@ -16,7 +15,7 @@ function generateUUID(): string {
 
 const HISTORY_LIMIT = 20;
 
-export const useNetworkMap = () => {
+export const useNetworkMap = (libraryItems: LibraryItem[] = []) => {
     // Current State
     const [state, setState] = React.useState<NetworkMapState>({
         mapMeta: { id: '', name: '', lastUpdated: '' },
@@ -124,7 +123,7 @@ export const useNetworkMap = () => {
     // --- Actions ---
 
     const addElement = (type: string, x: number, y: number, portCount?: number) => {
-        let item = LIBRARY_ITEMS.find(i => i.type === type);
+        let item = libraryItems.find(i => i.type === type);
         let customIcon: CustomIcon | undefined;
 
         if (!item) {

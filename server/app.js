@@ -40,6 +40,7 @@ app.use('/api/consumables', require('./routes/consumables'));
 app.use('/api/maintenance', require('./routes/maintenance'));
 app.use('/api/instructions', require('./routes/instructions'));
 app.use('/api/network', require('./routes/network'));
+app.use('/api/network-library', require('./routes/networkMapLibrary'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/attachments', require('./routes/attachments'));
 app.use('/api/settings', require('./routes/settings'));

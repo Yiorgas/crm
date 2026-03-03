@@ -1,5 +1,6 @@
 
-export type ElementCategory = 'plan' | 'network' | 'device' | 'server' | 'custom';
+// Dynamic category slug from DB (was hardcoded union type)
+export type ElementCategory = string;
 
 export interface MapElement {
     id: string;
@@ -57,8 +58,36 @@ export interface NetworkMapState {
 export interface LibraryItem {
     type: string;
     label: string;
-    icon: string; 
+    icon: string;
+    customIconUrl?: string; // URL path to uploaded icon file
     category: ElementCategory;
     hasPorts: boolean; // Determines if port modal is shown
     defaultSize: { w: number; h: number };
 }
+
+// --- DB-backed library types ---
+
+export interface NetworkMapCategory {
+    id: string;
+    name: string;
+    slug: string;
+    color: string;
+    is_system: boolean;
+    sort_order: number;
+}
+
+export interface NetworkMapLibraryElement {
+    id: string;
+    category_id: string;
+    category_slug: string;
+    type_key: string;
+    label: string;
+    icon: string | null;
+    custom_icon_url: string | null;
+    has_ports: boolean;
+    default_width: number;
+    default_height: number;
+    is_system: boolean;
+    sort_order: number;
+}
+

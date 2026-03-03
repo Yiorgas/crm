@@ -12,11 +12,15 @@ import { useToast } from '../contexts/ToastContext';
 import DynamicIcon from '../components/icons';
 import { LIBRARY_ITEMS } from '../data/networkMapData';
 import { EquipmentItem } from '../types';
+import { LibraryItem } from '../types/networkMapTypes';
 import * as api from '../services/api';
+import * as networkLibrary from '../services/api/networkMapLibrary.api';
 
 const NetworkMapPage: React.FC = () => {
-    const { 
-        state, transform, setTransform, isLoading, 
+    const [libraryItems, setLibraryItems] = React.useState<LibraryItem[]>(LIBRARY_ITEMS);
+
+    const {
+        state, transform, setTransform, isLoading,
         selectedElementIds, selectElements, clearSelection,
         selectedConnectionId, setSelectedConnectionId,
         addElement, updateElement, moveElements, removeElement, removeElements,
@@ -25,28 +29,52 @@ const NetworkMapPage: React.FC = () => {
         copySelection, pasteSelection,
         undo, redo, canUndo, canRedo,
         isConnecting, setIsConnecting, connectionSourceId, setConnectionSourceId, highlightedChain
-    } = useNetworkMap();
-    
+    } = useNetworkMap(libraryItems);
+
     const { addToast } = useToast();
     const [isSaving, setIsSaving] = React.useState(false);
-    const [connectionModalData, setConnectionModalData] = React.useState<{sourceId: string, targetId: string} | null>(null);
+    const [connectionModalData, setConnectionModalData] = React.useState<{ sourceId: string, targetId: string } | null>(null);
     const [equipmentList, setEquipmentList] = React.useState<EquipmentItem[]>([]);
-    
+
     // Port Selection State
     const [pendingDrop, setPendingDrop] = React.useState<{ type: string, x: number, y: number } | null>(null);
 
-    // Fetch equipment for linking and searching
+    // Fetch equipment and library items
     React.useEffect(() => {
-        const fetchEquipment = async () => {
+        const fetchData = async () => {
             try {
                 // Fetch active equipment (In Stock, Issued, In Use)
-                const response = await api.getEquipment(1, 2000, { status: 'Все', type: 'Все', location: 'Все' });
-                setEquipmentList(response.data);
+                const eqResponse = await api.getEquipment(1, 2000, { status: 'Все', type: 'Все', location: 'Все' });
+                setEquipmentList(eqResponse.data);
+
+                // Fetch dictionary elements for library
+                try {
+                    const elems = await networkLibrary.getElements();
+                    const dynamicItems: LibraryItem[] = elems.map(el => ({
+                        type: el.type_key,
+                        label: el.label,
+                        icon: el.icon || '',
+                        customIconUrl: el.custom_icon_url || undefined,
+                        category: el.category_slug,
+                        hasPorts: el.has_ports,
+                        defaultSize: { w: el.default_width, h: el.default_height },
+                    }));
+                    // Combine dynamic items with hardcoded fallback items (ignoring duplicates by type)
+                    const combined = [...dynamicItems];
+                    for (const fallback of LIBRARY_ITEMS) {
+                        if (!combined.some(i => i.type === fallback.type)) {
+                            combined.push(fallback);
+                        }
+                    }
+                    setLibraryItems(combined);
+                } catch (libErr) {
+                    console.error("Failed to load network library items", libErr);
+                }
             } catch (e) {
                 console.error("Failed to load equipment list", e);
             }
         };
-        fetchEquipment();
+        fetchData();
     }, []);
 
     const handleDrop = (e: React.DragEvent, x: number, y: number) => {
@@ -56,7 +84,7 @@ const NetworkMapPage: React.FC = () => {
             let hasPorts = false;
             let itemName = '';
 
-            const libItem = LIBRARY_ITEMS.find(i => i.type === type);
+            const libItem = libraryItems.find(i => i.type === type);
             if (libItem) {
                 hasPorts = libItem.hasPorts;
                 itemName = libItem.label;
@@ -106,7 +134,7 @@ const NetworkMapPage: React.FC = () => {
                     useCORS: true,
                     ignoreElements: (el) => el.classList.contains('no-print') // Ignore tools if marked
                 });
-                
+
                 const link = document.createElement('a');
                 link.download = `network_map_${new Date().toISOString().split('T')[0]}.png`;
                 link.href = canvas.toDataURL('image/png');
@@ -149,18 +177,18 @@ const NetworkMapPage: React.FC = () => {
         return null;
     }, [state.elements, selectedElementIds]);
 
-    const sourceElement = React.useMemo(() => 
+    const sourceElement = React.useMemo(() =>
         connectionModalData ? state.elements.find(e => e.id === connectionModalData.sourceId) : null,
-    [state.elements, connectionModalData]);
+        [state.elements, connectionModalData]);
 
-    const targetElement = React.useMemo(() => 
+    const targetElement = React.useMemo(() =>
         connectionModalData ? state.elements.find(e => e.id === connectionModalData.targetId) : null,
-    [state.elements, connectionModalData]);
+        [state.elements, connectionModalData]);
 
     // Helper to get item name for modal
     const pendingItemName = React.useMemo(() => {
         if (!pendingDrop) return '';
-        const libItem = LIBRARY_ITEMS.find(i => i.type === pendingDrop.type);
+        const libItem = libraryItems.find(i => i.type === pendingDrop.type);
         if (libItem) return libItem.label;
         const customItem = state.customIcons.find(i => i.id === pendingDrop.type);
         return customItem ? customItem.name : '';
@@ -179,17 +207,18 @@ const NetworkMapPage: React.FC = () => {
 
     return (
         <div className="flex h-[calc(100vh-100px)] border border-gray-200 dark:border-dark-border rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-900 relative">
-            
-            <NetworkMapSidebar 
-                onDragStart={(e, type) => e.dataTransfer.setData('elementType', type)} 
+
+            <NetworkMapSidebar
+                onDragStart={(e, type) => e.dataTransfer.setData('elementType', type)}
                 customIcons={state.customIcons}
                 onAddCustomIcon={addCustomIcon}
                 onRemoveCustomIcon={removeCustomIcon}
+                onLibraryItemAdded={(item) => setLibraryItems(prev => [...prev, item])}
             />
-            
+
             <div className="flex-grow relative flex flex-col h-full overflow-hidden">
                 {/* Search Bar */}
-                <NetworkMapSearch 
+                <NetworkMapSearch
                     elements={state.elements}
                     equipmentList={equipmentList}
                     onSelect={handleSearchResultSelect}
@@ -206,12 +235,13 @@ const NetworkMapPage: React.FC = () => {
                     </div>
                 )}
 
-                <NetworkMapCanvas 
+                <NetworkMapCanvas
                     state={state}
+                    libraryItems={libraryItems}
                     transform={transform}
                     setTransform={setTransform}
                     onDrop={handleDrop}
-                    
+
                     // Multi-select props
                     selectedElementIds={selectedElementIds}
                     onSelectElements={selectElements}
@@ -234,7 +264,7 @@ const NetworkMapPage: React.FC = () => {
 
                     onSelectConnection={setSelectedConnectionId}
                     selectedConnectionId={selectedConnectionId}
-                    
+
                     isConnecting={isConnecting}
                     connectionSourceId={connectionSourceId}
                     onConnectionClick={handleConnectionClick}
@@ -242,7 +272,7 @@ const NetworkMapPage: React.FC = () => {
                     onConnectionUpdate={(id, updates, skipHistory) => updateConnection(id, updates, skipHistory)}
                 />
 
-                <NetworkMapToolbar 
+                <NetworkMapToolbar
                     zoomLevel={transform.k}
                     onZoomIn={() => setTransform({ ...transform, k: Math.min(4, transform.k + 0.25) })}
                     onZoomOut={() => setTransform({ ...transform, k: Math.max(0.25, transform.k - 0.25) })}
@@ -265,9 +295,10 @@ const NetworkMapPage: React.FC = () => {
             </div>
 
             {selectedElement && (
-                <NetworkMapElementPanel 
+                <NetworkMapElementPanel
                     element={selectedElement}
                     state={state}
+                    libraryItems={libraryItems}
                     equipmentList={equipmentList}
                     onUpdate={updateElement}
                     onDelete={removeElement}
@@ -279,7 +310,7 @@ const NetworkMapPage: React.FC = () => {
             )}
 
             {connectionModalData && sourceElement && targetElement && (
-                <PortSelectionModal 
+                <PortSelectionModal
                     isOpen={!!connectionModalData}
                     onClose={() => setConnectionModalData(null)}
                     onConfirm={handleConnectionConfirm}
@@ -289,7 +320,7 @@ const NetworkMapPage: React.FC = () => {
                 />
             )}
 
-            <PortCountSelectModal 
+            <PortCountSelectModal
                 isOpen={!!pendingDrop}
                 onClose={() => setPendingDrop(null)}
                 onConfirm={confirmPortSelection}

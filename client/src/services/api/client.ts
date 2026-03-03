@@ -10,8 +10,10 @@ export const apiFetch = async <T>(endpoint: string, options?: RequestInit): Prom
     if (isDev) console.log(`[API] Requesting: ${endpoint}`);
 
     // Token is now handled via HttpOnly Cookies
+    // Don't set Content-Type for FormData — browser sets it with boundary
+    const isFormData = options?.body instanceof FormData;
     const headers = {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...options?.headers,
     } as Record<string, string>;
 
@@ -49,7 +51,8 @@ export type DirectoryName =
     | 'consumableStatuses'
     | 'instructionCategories'
     | 'instructionStatuses'
-    | 'maintenanceCategories';
+    | 'maintenanceCategories'
+    | 'networkMapCategories';
 
 export const findById = <T extends { id: string }>(table: T[], id: string | null | undefined): T | undefined => {
     if (!id) return undefined;

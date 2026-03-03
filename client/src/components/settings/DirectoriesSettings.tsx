@@ -24,6 +24,7 @@ const directorySubTabs: DirectorySubTab[] = [
     { id: 'consumableStatuses', label: 'Расходники: Статусы' },
     { id: 'instructionCategories', label: 'Инструкции: Категории' },
     { id: 'maintenanceCategories', label: 'Техработы: Категории' },
+    { id: 'networkMapCategories', label: 'Карта сети: Категории' },
 ];
 
 const DirectoriesSettings: React.FC = () => {
@@ -32,7 +33,7 @@ const DirectoriesSettings: React.FC = () => {
     const [directories, setDirectories] = React.useState<Record<DirectoryName, DirectoryItem[]>>({
         requestCategories: [], requestStatuses: [], requestPriorities: [], equipmentTypes: [],
         equipmentStatuses: [], locations: [], consumableTypes: [], consumableStatuses: [],
-        instructionCategories: [], instructionStatuses: [], maintenanceCategories: []
+        instructionCategories: [], instructionStatuses: [], maintenanceCategories: [], networkMapCategories: []
     });
     const [activeDirectorySubTab, setActiveDirectorySubTab] = React.useState<DirectoryName>(directorySubTabs[0].id);
     const [modalState, setModalState] = React.useState<{
@@ -44,7 +45,7 @@ const DirectoriesSettings: React.FC = () => {
         title: '',
         currentItem: null,
     });
-    
+
     // Deletion state
     const [deletingId, setDeletingId] = React.useState<string | null>(null);
     const [isDeleting, setIsDeleting] = React.useState(false);
@@ -78,7 +79,7 @@ const DirectoriesSettings: React.FC = () => {
             currentItem,
         });
     };
-    
+
     const handleCloseModal = () => {
         setModalState({ isOpen: false, title: '', currentItem: null });
     };
@@ -148,7 +149,7 @@ const DirectoriesSettings: React.FC = () => {
                 <div className="flex justify-between items-center mb-4">
                     <h4 className="text-lg font-semibold text-text-main dark:text-dark-text-main">{subTab?.label}</h4>
                     <button onClick={() => handleOpenModal()} className="flex items-center space-x-2 px-4 py-2 text-sm font-medium rounded-md transition-colors bg-teal-custom text-white hover:bg-teal-hover">
-                        <DynamicIcon name="PlusIcon" className="w-5 h-5"/>
+                        <DynamicIcon name="PlusIcon" className="w-5 h-5" />
                         <span>Добавить</span>
                     </button>
                 </div>
@@ -158,12 +159,12 @@ const DirectoriesSettings: React.FC = () => {
                             {currentDirectoryData.map(item => (
                                 <li key={item.id} className="p-3 flex justify-between items-center">
                                     <div className="flex items-center text-text-main dark:text-dark-text-main">
-                                        <span className="w-4 h-4 rounded-full mr-3" style={{backgroundColor: item.color}}></span>
+                                        <span className="w-4 h-4 rounded-full mr-3" style={{ backgroundColor: item.color }}></span>
                                         <span>{item.name}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <button aria-label="Редактировать" onClick={() => handleOpenModal(item)} className="p-1 text-gray-400 dark:text-slate-500 hover:text-teal-custom dark:hover:text-teal-custom rounded-full"><DynamicIcon name="PencilIcon" className="w-5 h-5"/></button>
-                                        <button aria-label="Удалить" onClick={() => deleteHandler(item.id)} className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-500 rounded-full"><DynamicIcon name="TrashIcon" className="w-5 h-5"/></button>
+                                        <button aria-label="Редактировать" onClick={() => handleOpenModal(item)} className="p-1 text-gray-400 dark:text-slate-500 hover:text-teal-custom dark:hover:text-teal-custom rounded-full"><DynamicIcon name="PencilIcon" className="w-5 h-5" /></button>
+                                        <button aria-label="Удалить" onClick={() => deleteHandler(item.id)} className="p-1 text-gray-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-500 rounded-full"><DynamicIcon name="TrashIcon" className="w-5 h-5" /></button>
                                     </div>
                                 </li>
                             ))}
@@ -175,17 +176,17 @@ const DirectoriesSettings: React.FC = () => {
                     )}
                 </div>
             </div>
-             {modalState.isOpen && (
-              <DirectoryFormModal 
-                isOpen={modalState.isOpen}
-                onClose={handleCloseModal}
-                onSave={saveHandler}
-                currentItem={modalState.currentItem}
-                title={modalState.title}
-              />
+            {modalState.isOpen && (
+                <DirectoryFormModal
+                    isOpen={modalState.isOpen}
+                    onClose={handleCloseModal}
+                    onSave={saveHandler}
+                    currentItem={modalState.currentItem}
+                    title={modalState.title}
+                />
             )}
 
-            <ConfirmModal 
+            <ConfirmModal
                 isOpen={!!deletingId}
                 onClose={() => setDeletingId(null)}
                 onConfirm={confirmDelete}

@@ -1,15 +1,15 @@
 
 import * as React from 'react';
-import { MapElement, NetworkMapState, Connection } from '../../types/networkMapTypes';
+import { MapElement, NetworkMapState, Connection, LibraryItem } from '../../types/networkMapTypes';
 import { EquipmentItem } from '../../types';
 import StyledInput from '../forms/StyledInput';
 import DynamicIcon from '../icons';
-import { LIBRARY_ITEMS } from '../../data/networkMapData';
 import ConfirmModal from '../ConfirmModal';
 
 interface PanelProps {
     element: MapElement;
     state: NetworkMapState;
+    libraryItems: LibraryItem[];
     equipmentList: EquipmentItem[]; // Now passed from parent
     onUpdate: (id: string, updates: Partial<MapElement>) => void;
     onDelete: (id: string) => void;
@@ -20,17 +20,17 @@ interface PanelProps {
 }
 
 const PRESET_COLORS = [
-    '#9CA3AF', '#3B82F6', '#22C55E', '#EF4444', '#F97316', 
-    '#EAB308', '#A855F7', '#EC4899', '#14B8A6', '#1E3A5F', 
+    '#9CA3AF', '#3B82F6', '#22C55E', '#EF4444', '#F97316',
+    '#EAB308', '#A855F7', '#EC4899', '#14B8A6', '#1E3A5F',
     '#FFFFFF', '#111827'
 ];
 
-const NetworkMapElementPanel: React.FC<PanelProps> = ({ 
-    element, state, equipmentList, onUpdate, onDelete, onClose, 
-    onSelectElement, onRemoveConnection, onUpdateConnection 
+const NetworkMapElementPanel: React.FC<PanelProps> = ({
+    element, state, libraryItems, equipmentList, onUpdate, onDelete, onClose,
+    onSelectElement, onRemoveConnection, onUpdateConnection
 }) => {
     // Determine if this element type supports ports based on definition (or current state for custom)
-    const libItem = LIBRARY_ITEMS.find(i => i.type === element.type);
+    const libItem = libraryItems.find(i => i.type === element.type);
     const customItem = state.customIcons.find(i => i.id === element.type);
     const hasPorts = libItem ? libItem.hasPorts : (customItem ? customItem.hasPorts : element.portCount > 0);
 
@@ -62,20 +62,20 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [showColorPicker, isLinkDropdownOpen]);
-    
+
     // Generate ports list enriched with connection data
     const portsList = React.useMemo(() => {
         const list = [];
         for (let i = 1; i <= element.portCount; i++) {
             const portId = `p${i}`;
             const portData = element.ports[portId] || { id: portId };
-            
+
             // Find connection
-            const conn = state.connections.find(c => 
+            const conn = state.connections.find(c =>
                 (c.from.elementId === element.id && c.from.portId === portId) ||
                 (c.to.elementId === element.id && c.to.portId === portId)
             );
-            
+
             let connectedToLabel = '—';
             let connectedDeviceId = '';
             let connectedPortLabel = '';
@@ -84,7 +84,7 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                 const targetId = conn.from.elementId === element.id ? conn.to.elementId : conn.from.elementId;
                 const targetPortId = conn.from.elementId === element.id ? conn.to.portId : conn.from.portId;
                 const target = state.elements.find(e => e.id === targetId);
-                
+
                 if (target) {
                     connectedToLabel = target.label;
                     connectedDeviceId = target.id;
@@ -121,8 +121,8 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
     const filteredEquipment = React.useMemo(() => {
         if (!linkSearchTerm) return equipmentList.slice(0, 20); // Show first 20 if empty
         const lower = linkSearchTerm.toLowerCase();
-        return equipmentList.filter(eq => 
-            eq.equipment_name.toLowerCase().includes(lower) || 
+        return equipmentList.filter(eq =>
+            eq.equipment_name.toLowerCase().includes(lower) ||
             eq.equipment_inv_number.toLowerCase().includes(lower) ||
             eq.equipment_serial_number.toLowerCase().includes(lower)
         ).slice(0, 20); // Limit results for performance
@@ -139,8 +139,8 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
 
         // Determine which side of the connection is the CURRENT element
         const isFrom = conn.from.elementId === element.id;
-        
-        const updates = isFrom 
+
+        const updates = isFrom
             ? { from: { ...conn.from, portId: newPortId } }
             : { to: { ...conn.to, portId: newPortId } };
 
@@ -167,8 +167,8 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
             for (let i = newCount + 1; i <= element.portCount; i++) {
                 portsToDelete.push(`p${i}`);
             }
-            
-            const occupiedPortsToDelete = portsToDelete.filter(pid => 
+
+            const occupiedPortsToDelete = portsToDelete.filter(pid =>
                 portsList.find(p => p.id === pid)?.status === 'Occupied'
             );
 
@@ -198,12 +198,12 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
             onUpdate(element.id, { linkedEquipmentId: undefined });
             return;
         }
-        
+
         const asset = equipmentList.find(e => e.id === equipmentId);
-        
+
         // Optionally update label if it matches default/generic name
         let updates: Partial<MapElement> = { linkedEquipmentId: equipmentId };
-        
+
         // Simple logic: if label is generic (from library), update it to asset name
         if (libItem && element.label === libItem.label && asset) {
             updates.label = asset.equipment_name;
@@ -228,19 +228,19 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                     </div>
                 </div>
                 <div className="flex items-center space-x-1 flex-shrink-0">
-                    <button 
+                    <button
                         onClick={handleDeleteElement}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                         title="Удалить"
                     >
                         <DynamicIcon name="TrashIcon" className="w-5 h-5" />
                     </button>
-                    <button 
-                        onClick={onClose} 
+                    <button
+                        onClick={onClose}
                         className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700 rounded transition-colors"
                         title="Закрыть"
                     >
-                        <DynamicIcon name="XMarkIcon" className="w-5 h-5"/>
+                        <DynamicIcon name="XMarkIcon" className="w-5 h-5" />
                     </button>
                 </div>
             </div>
@@ -253,20 +253,30 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                         <div className="flex gap-2">
                             {/* Color Picker Button (Compact) */}
                             <div className="relative">
-                                <button 
+                                <button
                                     onClick={() => setShowColorPicker(!showColorPicker)}
                                     className="w-10 h-[38px] rounded-lg border border-gray-300 dark:border-dark-border flex items-center justify-center bg-white dark:bg-dark-hover-bg hover:border-teal-custom transition-colors"
                                     title="Цвет иконки"
                                 >
-                                    <span 
-                                        className="w-5 h-5 rounded-full border border-gray-200 shadow-sm" 
+                                    <span
+                                        className="w-5 h-5 rounded-full border border-gray-200 shadow-sm"
                                         style={{ backgroundColor: element.color || '#9CA3AF' }}
                                     ></span>
                                 </button>
-                                
+
                                 {showColorPicker && (
                                     <div ref={pickerRef} className="absolute z-30 mt-2 p-3 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-gray-200 dark:border-slate-600 w-48">
-                                        <div className="grid grid-cols-5 gap-2 mb-3">
+                                        <button
+                                            onClick={() => {
+                                                onUpdate(element.id, { color: undefined });
+                                                setShowColorPicker(false);
+                                            }}
+                                            className="w-full mb-3 flex items-center justify-center py-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-700 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/30 dark:hover:text-red-400 rounded transition-colors"
+                                        >
+                                            <DynamicIcon name="XMarkIcon" className="w-3 h-3 mr-1" />
+                                            Сбросить цвет
+                                        </button>
+                                        <div className="grid grid-cols-5 gap-2">
                                             {PRESET_COLORS.map(color => (
                                                 <button
                                                     key={color}
@@ -279,11 +289,11 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                     </div>
                                 )}
                             </div>
-                            
+
                             {/* Name Input */}
-                            <StyledInput 
-                                value={element.label} 
-                                onChange={(e) => onUpdate(element.id, { label: e.target.value })} 
+                            <StyledInput
+                                value={element.label}
+                                onChange={(e) => onUpdate(element.id, { label: e.target.value })}
                                 className="flex-grow font-medium border-gray-300 focus:border-teal-custom text-gray-900 dark:text-white"
                                 placeholder="Название"
                             />
@@ -294,18 +304,18 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                     {['device', 'server', 'network'].includes(element.category) && (
                         <div>
                             <label className={labelClass}>Связь с оборудованием</label>
-                            
+
                             {linkedAsset ? (
                                 // SELECTED STATE
                                 <div className="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-lg p-3 relative group">
-                                    <button 
+                                    <button
                                         onClick={() => handleLinkEquipment('')}
                                         className="absolute top-2 right-2 text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-white dark:bg-slate-800 rounded shadow-sm"
                                         title="Отвязать устройство"
                                     >
                                         <DynamicIcon name="XMarkIcon" className="w-3 h-3" />
                                     </button>
-                                    
+
                                     <div className="text-sm font-bold text-teal-800 dark:text-teal-300 pr-4 mb-1">
                                         {linkedAsset.equipment_name}
                                     </div>
@@ -328,7 +338,7 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                 // SEARCH STATE
                                 <div className="relative" ref={linkDropdownRef}>
                                     <div className="relative">
-                                        <StyledInput 
+                                        <StyledInput
                                             placeholder="Поиск (Название, S/N, Инв)..."
                                             value={linkSearchTerm}
                                             onChange={(e) => {
@@ -370,30 +380,30 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                             )}
                         </div>
                     )}
-                
+
                     {hasPorts && (
                         <>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className={labelClass}>IP адрес</label>
-                                    <StyledInput 
-                                        value={element.ip || ''} 
-                                        onChange={(e) => onUpdate(element.id, { ip: e.target.value })} 
-                                        placeholder="x.x.x.x" 
+                                    <StyledInput
+                                        value={element.ip || ''}
+                                        onChange={(e) => onUpdate(element.id, { ip: e.target.value })}
+                                        placeholder="x.x.x.x"
                                         className="text-gray-900 dark:text-white text-xs"
                                     />
                                 </div>
                                 <div>
                                     <label className={labelClass}>VLAN (mgmt)</label>
-                                    <StyledInput 
-                                        value={element.vlan || ''} 
-                                        onChange={(e) => onUpdate(element.id, { vlan: e.target.value })} 
-                                        placeholder="ID" 
+                                    <StyledInput
+                                        value={element.vlan || ''}
+                                        onChange={(e) => onUpdate(element.id, { vlan: e.target.value })}
+                                        placeholder="ID"
                                         className="text-gray-900 dark:text-white text-xs"
                                     />
                                 </div>
                             </div>
-                            
+
                             <div>
                                 <label className={labelClass}>Количество портов</label>
                                 <div className="flex items-center">
@@ -433,21 +443,21 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                         <tr key={p.num} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                                             {/* Port Number */}
                                             <td className="p-1.5 text-center font-mono text-gray-600 dark:text-gray-400 font-medium">{p.num}</td>
-                                            
+
                                             {/* VLAN Input */}
                                             <td className="p-1.5">
-                                                <input 
+                                                <input
                                                     className="w-full bg-transparent border-b border-gray-300 dark:border-slate-600 focus:border-teal-custom outline-none text-center font-mono text-gray-800 dark:text-gray-200 placeholder-gray-300 text-[10px]"
-                                                    value={element.ports[p.id]?.vlan || ''} 
+                                                    value={element.ports[p.id]?.vlan || ''}
                                                     placeholder={element.vlan || '-'}
                                                     onChange={(e) => handlePortVlanChange(p.id, e.target.value)}
                                                 />
                                             </td>
-                                            
+
                                             {/* Connection Info */}
                                             <td className="p-1.5">
                                                 {p.status === 'Occupied' ? (
-                                                    <button 
+                                                    <button
                                                         className="text-left group flex flex-col w-full"
                                                         onClick={() => onSelectElement(p.connectedDeviceId)}
                                                         title="Перейти к устройству"
@@ -469,15 +479,15 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                                 {p.status === 'Occupied' && p.connectionId ? (
                                                     disconnectingPortId === p.id ? (
                                                         <div className="absolute right-2 top-1 bg-white dark:bg-slate-800 shadow-lg border border-red-200 rounded p-1 flex items-center gap-1 z-10 animate-fade-in">
-                                                            <button 
-                                                                onClick={() => handleDisconnect(p.connectionId!)} 
+                                                            <button
+                                                                onClick={() => handleDisconnect(p.connectionId!)}
                                                                 className="p-1 bg-red-100 text-red-600 rounded hover:bg-red-200"
                                                                 title="Подтвердить"
                                                             >
                                                                 <DynamicIcon name="CheckIcon" className="w-3 h-3" />
                                                             </button>
-                                                            <button 
-                                                                onClick={() => setDisconnectingPortId(null)} 
+                                                            <button
+                                                                onClick={() => setDisconnectingPortId(null)}
                                                                 className="p-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
                                                                 title="Отмена"
                                                             >
@@ -495,14 +505,14 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                                                             onClick={() => handleReassign(p.connectionId!, freeP)}
                                                                             className="block w-full text-left px-2 py-1 text-xs hover:bg-blue-50 text-gray-800 dark:text-gray-200 rounded"
                                                                         >
-                                                                            Port {freeP.replace('p','')}
+                                                                            Port {freeP.replace('p', '')}
                                                                         </button>
                                                                     ))}
                                                                 </div>
                                                             ) : (
                                                                 <div className="text-[10px] text-red-500 px-1">Нет свободных портов</div>
                                                             )}
-                                                            <button 
+                                                            <button
                                                                 onClick={() => setReassigningPortId(null)}
                                                                 className="mt-2 w-full text-center text-[10px] text-gray-500 hover:text-gray-700 border-t border-gray-100 dark:border-slate-700 pt-1"
                                                             >
@@ -511,15 +521,15 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                                                         </div>
                                                     ) : (
                                                         <div className="flex items-center justify-center gap-1">
-                                                            <button 
-                                                                onClick={() => setReassigningPortId(p.id)} 
+                                                            <button
+                                                                onClick={() => setReassigningPortId(p.id)}
                                                                 className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded"
                                                                 title="Переназначить"
                                                             >
                                                                 <DynamicIcon name="ArrowsRightLeftIcon" className="w-3 h-3" />
                                                             </button>
-                                                            <button 
-                                                                onClick={() => setDisconnectingPortId(p.id)} 
+                                                            <button
+                                                                onClick={() => setDisconnectingPortId(p.id)}
                                                                 className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
                                                                 title="Отключить"
                                                             >
@@ -538,7 +548,7 @@ const NetworkMapElementPanel: React.FC<PanelProps> = ({
                 )}
             </div>
 
-            <ConfirmModal 
+            <ConfirmModal
                 isOpen={isDeleteConfirmOpen}
                 onClose={() => setIsDeleteConfirmOpen(false)}
                 onConfirm={async () => confirmDelete()}

@@ -16,6 +16,7 @@ export * from './maintenance.api';
 export * from './notifications.api';
 export * from './settings.api';
 export * from './network.api'; // Added
+export * as networkLibrary from './networkMapLibrary.api';
 export * from './active-directory.api';
 export type { DirectoryName } from './client';
 export { API_BASE_URL } from './client';
