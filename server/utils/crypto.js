@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 require('dotenv').config();
+const logger = require('../config/logger');
 
 // Must be 32 bytes for AES-256
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || crypto.scryptSync(process.env.JWT_SECRET || 'fallback-secret', 'salt', 32);
@@ -14,7 +15,7 @@ function encrypt(text) {
         encrypted = Buffer.concat([encrypted, cipher.final()]);
         return iv.toString('hex') + ':' + encrypted.toString('hex');
     } catch (err) {
-        console.error('Encryption error:', err);
+        logger.error('Encryption error:', { error: err.message });
         return text;
     }
 }
@@ -30,7 +31,7 @@ function decrypt(text) {
         decrypted = Buffer.concat([decrypted, decipher.final()]);
         return decrypted.toString();
     } catch (err) {
-        console.error('Decryption error:', err);
+        logger.error('Decryption error:', { error: err.message });
         return text; // Return as is if decryption fails (e.g. it wasn't encrypted but just had a colon, though unlikely)
     }
 }

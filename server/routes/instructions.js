@@ -61,7 +61,7 @@ router.delete('/:id', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), as
     }
 });
 
-router.post('/upload', upload.single('file'), async (req, res) => {
+router.post('/upload', authorizeRoles(ROLES.ADMIN, ROLES.SPEC, ROLES.MANAGER), upload.single('file'), async (req, res) => {
     const file = req.file;
     if (!file) return res.status(400).json({ error: 'No file' });
     res.json({ url: `/uploads/${file.filename}` });

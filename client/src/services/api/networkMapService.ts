@@ -21,18 +21,19 @@ export const loadMap = async (): Promise<NetworkMapState> => {
                 mapMeta: { id: 'default', name: 'Главный офис', lastUpdated: new Date().toISOString() },
                 elements: data.nodes.map((n: any) => ({
                     ...n,
-                    ports: {}, // Mock ports as they aren't in DB yet
-                    portCount: 0,
-                    layer: 'default',
-                    category: 'network',
-                    linkedEquipmentId: n.equipment_id // Map from DB field to frontend property
+                    ports: n.ports || {},
+                    portCount: n.port_count || 0,
+                    layer: n.layer || 'default',
+                    category: n.category || 'network',
+                    linkedEquipmentId: n.equipment_id
                 })),
                 connections: data.links.map((l: any) => ({
                     id: l.id,
-                    from: { elementId: l.fromnodeid, portId: '1' },
-                    to: { elementId: l.tonodeid, portId: '1' },
+                    from: { elementId: l.fromnodeid, portId: l.from_port_id || '1' },
+                    to: { elementId: l.tonodeid, portId: l.to_port_id || '1' },
                     color: l.color,
-                    waypoints: []
+                    label: l.label,
+                    waypoints: l.waypoints || []
                 })),
                 customIcons: []
             };
@@ -57,14 +58,23 @@ export const saveMap = async (state: NetworkMapState): Promise<boolean> => {
                 color: el.color || '#94A3B8',
                 rotation: 0,
                 ip: el.ip || '',
-                equipment_id: el.linkedEquipmentId // Map from frontend property to DB field
+                equipment_id: el.linkedEquipmentId,
+                category: el.category,
+                layer: el.layer,
+                vlan: el.vlan,
+                port_count: el.portCount,
+                ports: el.ports
             })),
             links: state.connections.map(conn => ({
                 id: conn.id,
                 fromNodeId: conn.from.elementId,
                 toNodeId: conn.to.elementId,
                 type: 'copper',
-                color: conn.color
+                color: conn.color,
+                from_port_id: conn.from.portId,
+                to_port_id: conn.to.portId,
+                label: conn.label,
+                waypoints: conn.waypoints
             })),
             walls: [] // Walls not supported in current UI state
         };

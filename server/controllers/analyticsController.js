@@ -126,7 +126,9 @@ const getKpi = async (req, res) => {
 const getDynamics = async (req, res) => {
     const { startDate, endDate, groupBy = 'day' } = req.query;
     let params = [startDate, endDate];
-    const truncate = groupBy === 'month' ? 'month' : 'day';
+    // SEC-16: Strict whitelist to prevent SQL injection via DATE_TRUNC
+    const ALLOWED_TRUNCATE = { day: 'day', month: 'month' };
+    const truncate = ALLOWED_TRUNCATE[groupBy] || 'day';
 
     try {
         const created = await query(`

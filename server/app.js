@@ -59,7 +59,8 @@ initSettings().catch(err => logger.error('Failed to init settings:', err));
 // Error Handling
 app.use((err, req, res, next) => {
     logger.error(err.stack);
-    res.status(500).json({ error: 'Internal Server Error', details: err.message });
+    const isDev = process.env.NODE_ENV !== 'production';
+    res.status(500).json({ error: 'Internal Server Error', ...(isDev && { details: err.message }) });
 });
 
 module.exports = app;

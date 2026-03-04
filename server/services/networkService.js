@@ -53,19 +53,22 @@ class NetworkService {
                 const values = [];
                 const params = [];
                 nodes.forEach((node, i) => {
-                    const o = i * 11;
-                    values.push(`($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5}, $${o + 6}, $${o + 7}, $${o + 8}, $${o + 9}, $${o + 10}, $${o + 11})`);
-                    params.push(node.id, node.type, node.x, node.y, node.width, node.height, node.label, node.color, node.rotation, node.ip, node.equipment_id || null);
+                    const o = i * 16;
+                    values.push(`($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5}, $${o + 6}, $${o + 7}, $${o + 8}, $${o + 9}, $${o + 10}, $${o + 11}, $${o + 12}, $${o + 13}, $${o + 14}, $${o + 15}, $${o + 16})`);
+                    params.push(node.id, node.type, node.x, node.y, node.width, node.height, node.label, node.color, node.rotation, node.ip, node.equipment_id || null, node.category || 'network', node.layer || 'default', node.vlan || null, node.port_count || 0, JSON.stringify(node.ports || {}));
                 });
                 await client.query(
-                    `INSERT INTO network_nodes (id, type, x, y, width, height, label, color, rotation, ip, equipment_id)
+                    `INSERT INTO network_nodes (id, type, x, y, width, height, label, color, rotation, ip, equipment_id, category, layer, vlan, port_count, ports)
                      VALUES ${values.join(', ')}
                      ON CONFLICT (id) DO UPDATE SET
                         type = EXCLUDED.type, x = EXCLUDED.x, y = EXCLUDED.y,
                         width = EXCLUDED.width, height = EXCLUDED.height,
                         label = EXCLUDED.label, color = EXCLUDED.color,
                         rotation = EXCLUDED.rotation, ip = EXCLUDED.ip,
-                        equipment_id = EXCLUDED.equipment_id`,
+                        equipment_id = EXCLUDED.equipment_id,
+                        category = EXCLUDED.category, layer = EXCLUDED.layer,
+                        vlan = EXCLUDED.vlan, port_count = EXCLUDED.port_count,
+                        ports = EXCLUDED.ports`,
                     params
                 );
             }
@@ -79,12 +82,12 @@ class NetworkService {
                 const values = [];
                 const params = [];
                 links.forEach((link, i) => {
-                    const o = i * 5;
-                    values.push(`($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5})`);
-                    params.push(link.id, link.fromNodeId, link.toNodeId, link.type || 'copper', link.color);
+                    const o = i * 9;
+                    values.push(`($${o + 1}, $${o + 2}, $${o + 3}, $${o + 4}, $${o + 5}, $${o + 6}, $${o + 7}, $${o + 8}, $${o + 9})`);
+                    params.push(link.id, link.fromNodeId, link.toNodeId, link.type || 'copper', link.color, link.from_port_id || '1', link.to_port_id || '1', link.label || null, JSON.stringify(link.waypoints || []));
                 });
                 await client.query(
-                    `INSERT INTO network_links (id, fromnodeid, tonodeid, type, color) VALUES ${values.join(', ')}`,
+                    `INSERT INTO network_links (id, fromnodeid, tonodeid, type, color, from_port_id, to_port_id, label, waypoints) VALUES ${values.join(', ')}`,
                     params
                 );
             }

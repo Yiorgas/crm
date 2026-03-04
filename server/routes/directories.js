@@ -3,8 +3,11 @@ const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
 const crypto = require('crypto');
+const logger = require('../config/logger');
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 const DIRECTORY_TABLES = [
     'request_categories', 'request_statuses', 'request_priorities',
@@ -24,7 +27,7 @@ router.get('/', async (req, res) => {
         );
         res.json(Object.fromEntries(entries));
     } catch (err) {
-        console.error(err);
+        logger.error('[Directories] Error:', { error: err.message });
         res.status(500).json({ error: 'Failed to fetch directories' });
     }
 });
@@ -38,7 +41,7 @@ router.get('/:table', async (req, res) => {
         const { rows } = await query(`SELECT * FROM ${table} ORDER BY name`);
         res.json(rows);
     } catch (err) {
-        console.error(err);
+        logger.error('[Directories] Error:', { error: err.message });
         res.status(500).json({ error: 'Server error' });
     }
 });

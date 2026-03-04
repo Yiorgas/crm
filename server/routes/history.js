@@ -32,7 +32,7 @@ router.get('/:targetId', async (req, res) => {
         logger.info(`[History] Found ${rows.length} records.`);
         res.json(rows);
     } catch (err) {
-        console.error('[History] Error:', err);
+        logger.error('[History] Error:', { error: err.message, targetId });
         res.status(500).json({ error: err.message });
     }
 });

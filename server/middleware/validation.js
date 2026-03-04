@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const logger = require('../config/logger');
 
 const requestSchema = z.object({
     request_theme: z.string().min(3).max(255),
@@ -86,8 +87,8 @@ const validate = (schema) => (req, res, next) => {
         schema.parse(req.body);
         next();
     } catch (err) {
-        console.error('[Validation] Failed for body:', JSON.stringify(req.body));
-        console.error('[Validation] Errors:', JSON.stringify(err.errors));
+        logger.error('[Validation] Failed for body:', { body: JSON.stringify(req.body) });
+        logger.error('[Validation] Errors:', { errors: JSON.stringify(err.errors) });
         res.status(400).json({ error: 'Validation failed', details: err.errors });
     }
 };

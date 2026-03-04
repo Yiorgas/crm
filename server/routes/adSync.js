@@ -4,6 +4,7 @@ const path = require('path');
 const { query } = require('../config/db');
 const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const { ROLES } = require('../config/constants');
+const logger = require('../config/logger');
 
 const router = express.Router();
 
@@ -44,7 +45,7 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
             if (error) {
                 const safeMsg = sanitizeError(error.message, ldapPassword);
                 const safeStderr = sanitizeError(stderr, ldapPassword);
-                console.error('AD Sync Error:', safeMsg);
+                logger.error('AD Sync Error:', { error: safeMsg });
                 return res.status(500).json({ error: 'Failed to execute AD sync script', details: safeStderr || safeMsg });
             }
 
@@ -107,7 +108,7 @@ router.post('/sync', authenticateToken, authorizeRoles(ROLES.ADMIN, ROLES.MANAGE
 
                 res.json({ created, updated, skipped });
             } catch (parseError) {
-                console.error('Failed to parse PS output:', sanitizeError(stdout, ldapPassword));
+                logger.error('Failed to parse PS output:', { output: sanitizeError(stdout, ldapPassword) });
                 res.status(500).json({ error: 'Failed to parse AD sync output' });
             }
         });

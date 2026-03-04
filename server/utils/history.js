@@ -1,4 +1,5 @@
 const { query } = require('../config/db');
+const logger = require('../config/logger');
 
 const logHistory = async (targetId, targetType, specialistId, action, details, linkedId = null, linkedType = null) => {
     try {
@@ -8,7 +9,7 @@ const logHistory = async (targetId, targetType, specialistId, action, details, l
             [targetId, targetType, specialistId || null, action, details, linkedId, linkedType]
         );
     } catch (err) {
-        console.error('History logging failed:', err.message);
+        logger.error('History logging failed:', { error: err.message });
     }
 };
 

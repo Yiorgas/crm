@@ -7,6 +7,7 @@ const { authorizeRoles, authenticateToken } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { ROLES } = require('../config/constants');
 const { specialistSchema, validate } = require('../middleware/validation');
+const logger = require('../config/logger');
 
 const router = express.Router();
 
@@ -64,7 +65,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
             if (rows.length > 0 && rows[0].specialist_avatar_url && rows[0].specialist_avatar_url !== specialist_avatar_url) {
                 const oldFile = rows[0].specialist_avatar_url.split('/').pop();
                 const oldPath = path.resolve(__dirname, '../../uploads', oldFile);
-                fs.unlink(oldPath, (err) => { if (err) console.log('Old avatar not deleted or not found'); });
+                fs.unlink(oldPath, (err) => { if (err) logger.warn('Old avatar not deleted or not found'); });
             }
         }
 

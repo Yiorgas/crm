@@ -4,6 +4,7 @@ const path = require('path');
 const { query } = require('../config/db');
 const upload = require('../middleware/upload');
 const { authenticateToken } = require('../middleware/auth');
+const logger = require('../config/logger');
 
 const router = express.Router();
 
@@ -45,7 +46,7 @@ router.delete('/:id', async (req, res) => {
 
             // Delete from filesystem (async)
             fs.unlink(filePath, (err) => {
-                if (err && err.code !== 'ENOENT') console.error(`Failed to delete file: ${filePath}`, err);
+                if (err && err.code !== 'ENOENT') logger.error(`Failed to delete file: ${filePath}`, { error: err.message });
             });
         }
 

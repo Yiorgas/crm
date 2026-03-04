@@ -248,7 +248,12 @@ CREATE TABLE network_nodes (
     color VARCHAR(20),
     rotation INTEGER DEFAULT 0,
     ip VARCHAR(15),
-    equipment_id UUID REFERENCES equipment(id)
+    equipment_id UUID REFERENCES equipment(id),
+    category VARCHAR(50),
+    layer VARCHAR(20) DEFAULT 'default',
+    vlan VARCHAR(50),
+    port_count INTEGER DEFAULT 0,
+    ports JSONB DEFAULT '{}'::jsonb
 );
 
 CREATE TABLE network_links (
@@ -256,7 +261,11 @@ CREATE TABLE network_links (
     fromNodeId UUID REFERENCES network_nodes(id) ON DELETE CASCADE,
     toNodeId UUID REFERENCES network_nodes(id) ON DELETE CASCADE,
     type network_link_type DEFAULT 'copper',
-    color VARCHAR(20)
+    color VARCHAR(20),
+    from_port_id VARCHAR(50) DEFAULT '1',
+    to_port_id VARCHAR(50) DEFAULT '1',
+    label VARCHAR(100),
+    waypoints JSONB DEFAULT '[]'::jsonb
 );
 
 CREATE TABLE network_walls (
